@@ -47,14 +47,19 @@ function dataDesa(d) {
   };
 }
 
-function kartuDesa(x) {
+// Judul kartu di dashboard publik
+function judulSorotan(x) {
+  return `<div class="wilayah"><span>KECAMATAN</span><b>${esc(x.kec)}</b><span>DESA</span><h3>${esc(x.d.nama)}</h3></div>`;
+}
+
+function kartuDesa(x, sorot) {
   const label = x.teratas.length > 1 ? 'Seri' : x.lengkap ? '&#9733; Suara terbanyak' : 'Unggul sementara';
   return `<article class="kartu">
-    <span class="status ${x.lengkap ? 'penuh' : ''}">${x.lengkap ? 'Semua TPS masuk' : 'Sedang dihitung'}</span>
-    <h3>${esc(x.d.nama)}</h3>
-    <p class="redup">Kec. ${esc(x.kec)} · ${x.masuk} dari ${x.tps} TPS</p>
-    <div class="masuk">Suara masuk <b>${angkaID(x.hadir)}</b> dari ${angkaID(x.dpt)} DPT <b>${persen(x.hadir, x.dpt)}%</b></div>
-    <div class="bar"><i style="width:${persen(x.hadir, x.dpt)}%"></i></div>
+    <span class="status ${x.lengkap ? 'penuh' : ''}">${x.lengkap ? 'Semua TPS masuk' : x.masuk ? 'Sedang dihitung' : 'Belum ada suara'}</span>
+    ${sorot ? judulSorotan(x) : `<h3>Desa ${esc(x.d.nama)}</h3>
+    <p class="redup">Kecamatan ${esc(x.kec)} · ${x.masuk} dari ${x.tps} TPS</p>`}
+    ${sorot ? '' : `<div class="masuk">Suara masuk <b>${angkaID(x.hadir)}</b> dari ${angkaID(x.dpt)} DPT <b>${persen(x.hadir, x.dpt)}%</b></div>
+    <div class="bar"><i style="width:${persen(x.hadir, x.dpt)}%"></i></div>`}
     ${x.hasil.map((h) => {
       const top = x.teratas.some((t) => t.id === h.id);
       return `<div class="calon ${top ? 'top' : ''}">
@@ -64,22 +69,23 @@ function kartuDesa(x) {
         <div class="nilai"><b>${angkaID(h.n)}</b><span>${persen(h.n, x.total)}%</span></div>
       </div>`;
     }).join('') || '<p class="redup">Belum ada calon.</p>'}
-    <p class="redup">Tidak sah ${angkaID(x.tidakSah)}${x.waktu ? ' · Diperbarui ' +
+    <p class="redup">${sorot ? '' : 'Tidak sah ' + angkaID(x.tidakSah)}${x.waktu ? (sorot ? '' : ' · ') + 'Diperbarui ' +
       new Date(x.waktu).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</p>
   </article>`;
 }
 
-function htmlRekap() {
+function htmlRekap(ringkasan = true) {
   const dpt = jumlah(D.tps.map((t) => t.dpt));
   const sah = jumlah(D.suara.flatMap((s) => Object.values(s.suara)));
   const tidakSah = jumlah(D.suara.map((s) => s.tidakSah));
-  return `
+  const kotak = `
     <div class="angka">
       <div class="kartu">TPS masuk<b>${D.suara.length}/${D.tps.length}</b></div>
       <div class="kartu">Partisipasi dari total DPT<b>${persen(sah + tidakSah, dpt)}%</b></div>
       <div class="kartu">Suara sah<b>${angkaID(sah)}</b></div>
       <div class="kartu">Tidak sah<b>${angkaID(tidakSah)}</b></div>
-    </div>
+    </div>`;
+  return `${ringkasan ? kotak : ''}
     <p class="redup">Hasil hitung cepat, bukan hasil resmi.</p>
     ${D.kecamatan.map((k) => {
       const desa = D.desa.filter((d) => d.kecId === k.id);
