@@ -42,6 +42,11 @@ Ganti `Kode.gs`, jalankan `perbaruiSheet` sekali, lalu deploy **New version**.
 ## Foto calon
 Diunggah oleh Admin Kecamatan di menu **Calon Kades** (otomatis dipotong 4:5 dan diperkecil).
 
+## Layar penuh
+- HP: Chrome > menu > **Tambahkan ke Layar utama** > Instal, lalu buka dari ikonnya.
+- Komputer/TV: tekan **F11**, atau jalankan `chrome --kiosk <alamat-dashboard>`.
+- Di browser biasa: ketuk atau klik layar satu kali.
+
 ## Aturan
 - PIN disimpan dalam bentuk hash; 5 kali salah diblokir 15 menit.
 - Satu petugas untuk satu TPS. Total suara tidak boleh melebihi DPT.

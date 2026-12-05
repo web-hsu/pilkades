@@ -4,16 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dashboard Quick Count Pilkades Serentak</title>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0f5c4a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="apple-touch-icon" href="ikon-192.png">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body class="publik">
   <header>
-    <div><strong>Dashboard Quick Count Pilkades Serentak</strong><small id="waktu"></small></div>
+    <div><strong>Dashboard Quick Count Pilkades Serentak</strong><small id="waktu"></small><small id="petunjuk" hidden>Ketuk untuk layar penuh</small></div>
   </header>
   <div class="ticker"><span class="cap">TERKINI</span><div class="jalur"><div id="berita">Memuat...</div></div></div>
+  <div id="judul"></div>
   <main id="isi"><div class="kartu">Memuat data...</div></main>
   <script src="config.js"></script>
-  <script src="rekap.js?v=7"></script>
-  <script src="publik.js?v=7"></script>
+  <script src="rekap.js?v=8"></script>
+  <script src="publik.js?v=8"></script>
 </body>
 </html>

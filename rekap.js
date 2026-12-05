@@ -49,7 +49,7 @@ function dataDesa(d) {
 
 // Judul kartu di dashboard publik
 function judulSorotan(x) {
-  return `<div class="wilayah"><span>KECAMATAN</span><b>${esc(x.kec)}</b><span>DESA</span><h3>${esc(x.d.nama)}</h3></div>`;
+  return `<div class="wilayah"><span>DESA</span><h3>${esc(x.d.nama)}</h3></div>`;
 }
 
 function kartuDesa(x, sorot) {

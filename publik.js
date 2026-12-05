@@ -3,6 +3,7 @@ let D = null;
 const isi = document.querySelector('#isi');
 const waktu = document.querySelector('#waktu');
 const berita = document.querySelector('#berita');
+const judul = document.querySelector('#judul');
 
 // Teks berjalan: satu berita per desa, yang terbaru lebih dulu
 function perbaruiBerita() {
@@ -29,14 +30,15 @@ const kecPeserta = () => D.kecamatan.filter((k) => D.desa.some((d) => d.kecId ==
 function tampilKecamatan() {
   const daftar = kecPeserta();
   if (!daftar.length) {
+    judul.innerHTML = '';
     isi.innerHTML = '<div class="kartu">Belum ada data.</div>';
     return;
   }
   const i = Math.max(0, daftar.findIndex((k) => k.id === kecAktif));
   const k = daftar[i];
   kecAktif = k.id;
+  judul.innerHTML = `<div class="judul-kec"><h2>Kecamatan ${esc(k.nama)}</h2><span>${i + 1} / ${daftar.length}</span></div>`;
   isi.innerHTML = `
-    <div class="judul-kec"><h2>Kecamatan ${esc(k.nama)}</h2><span>${i + 1} / ${daftar.length}</span></div>
     <div class="grid">${D.desa.filter((d) => d.kecId === k.id).map((d) => kartuDesa(dataDesa(d), true)).join('')}</div>
     <p class="redup">Hasil hitung cepat, bukan hasil resmi.</p>`;
 }
@@ -56,19 +58,19 @@ function kecamatanBerikutnya() {
     tampilKecamatan();
   }
   posisi = diam = tayang = 0;
-  window.scrollTo(0, 0);
+  isi.scrollTop = 0;
 }
 
 function gulir(saatIni) {
   const dt = Math.min((saatIni - sebelumnya) / 1000, 0.1);
   sebelumnya = saatIni;
   if (!disentuh && D) {
-    const batas = document.documentElement.scrollHeight - window.innerHeight;
+    const batas = isi.scrollHeight - isi.clientHeight;
     tayang += dt;
     if (tayang > JEDA_AWAL) {
       if (posisi < batas - 1) {
         posisi = Math.min(batas, posisi + KECEPATAN * dt);
-        window.scrollTo(0, posisi);
+        isi.scrollTop = posisi;
       } else {
         diam += dt;
         if (diam >= JEDA_AKHIR && tayang >= TAYANG_MIN) kecamatanBerikutnya();
@@ -82,9 +84,24 @@ requestAnimationFrame(gulir);
 // Sentuhan menahan gerakan sementara, lalu dilanjutkan dari posisi terakhir
 addEventListener('touchstart', () => (disentuh = true), { passive: true });
 ['touchend', 'touchcancel'].forEach((n) => addEventListener(n, () => {
-  setTimeout(() => { posisi = window.scrollY; disentuh = false; }, 2000);
+  setTimeout(() => { posisi = isi.scrollTop; disentuh = false; }, 2000);
 }));
-addEventListener('wheel', () => requestAnimationFrame(() => (posisi = window.scrollY)), { passive: true });
+addEventListener('wheel', () => requestAnimationFrame(() => (posisi = isi.scrollTop)), { passive: true });
+
+// Layar penuh: browser hanya mengizinkan setelah ada sentuhan/klik pertama.
+// Bila dibuka dari ikon Layar Utama, manifest.json membuatnya langsung penuh.
+const petunjuk = document.querySelector('#petunjuk');
+const sudahPenuh = () => document.fullscreenElement ||
+  matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+const aturPetunjuk = () => (petunjuk.hidden = !!sudahPenuh() || !document.fullscreenEnabled);
+const layarPenuh = () => {
+  if (!sudahPenuh()) document.documentElement.requestFullscreen?.().catch(() => {});
+};
+addEventListener('click', layarPenuh);
+addEventListener('keydown', layarPenuh);
+document.addEventListener('fullscreenchange', aturPetunjuk);
+aturPetunjuk();
+layarPenuh(); // berhasil langsung pada mode kiosk tertentu
 
 // Jaga layar tetap menyala (bila didukung browser)
 const jagaLayar = () => navigator.wakeLock?.request('screen').catch(() => {});
