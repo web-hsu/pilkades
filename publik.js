@@ -39,8 +39,7 @@ function tampilKecamatan() {
   kecAktif = k.id;
   judul.innerHTML = `<div class="judul-kec"><h2>Kecamatan ${esc(k.nama)}</h2><span>${i + 1} / ${daftar.length}</span></div>`;
   isi.innerHTML = `
-    <div class="grid">${D.desa.filter((d) => d.kecId === k.id).map((d) => kartuDesa(dataDesa(d), true)).join('')}</div>
-    <p class="redup">Hasil hitung cepat, bukan hasil resmi.</p>`;
+    <div class="grid">${D.desa.filter((d) => d.kecId === k.id).map((d) => kartuDesa(dataDesa(d), true)).join('')}</div>`;
 }
 
 const KECEPATAN = 55;     // piksel per detik; naikkan agar lebih cepat
