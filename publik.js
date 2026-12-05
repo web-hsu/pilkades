@@ -21,9 +21,8 @@ function perbaruiBerita() {
   berita.style.animationDuration = Math.max(15, teks.length / 7) + 's';
 }
 
-// Hasil ditampilkan bergantian per kecamatan; lama tayang mengikuti jumlah desa
+// Hasil per kecamatan bergulir otomatis dari desa pertama sampai terakhir, lalu ganti kecamatan
 let kecAktif = null;
-let jadwal;
 
 const kecPeserta = () => D.kecamatan.filter((k) => D.desa.some((d) => d.kecId === k.id));
 
@@ -42,20 +41,55 @@ function tampilKecamatan() {
     <p class="redup">Hasil hitung cepat, bukan hasil resmi.</p>`;
 }
 
-function jadwalkan() {
-  clearTimeout(jadwal);
-  const n = D.desa.filter((d) => d.kecId === kecAktif).length;
-  jadwal = setTimeout(() => {
-    const daftar = kecPeserta();
-    if (daftar.length > 1) {
-      const i = daftar.findIndex((k) => k.id === kecAktif);
-      kecAktif = daftar[(i + 1) % daftar.length].id;
-      tampilKecamatan();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    jadwalkan();
-  }, Math.max(10, n * 7) * 1000);
+const KECEPATAN = 55;     // piksel per detik; naikkan agar lebih cepat
+const JEDA_AWAL = 3;      // detik diam di bagian atas
+const JEDA_AKHIR = 4;     // detik diam di bagian bawah
+const TAYANG_MIN = 10;    // detik minimal bila isi muat dalam satu layar
+
+let posisi = 0, diam = 0, tayang = 0, sebelumnya = 0, disentuh = false;
+
+function kecamatanBerikutnya() {
+  const daftar = kecPeserta();
+  const i = daftar.findIndex((k) => k.id === kecAktif);
+  if (daftar.length > 1) {
+    kecAktif = daftar[(i + 1) % daftar.length].id;
+    tampilKecamatan();
+  }
+  posisi = diam = tayang = 0;
+  window.scrollTo(0, 0);
 }
+
+function gulir(saatIni) {
+  const dt = Math.min((saatIni - sebelumnya) / 1000, 0.1);
+  sebelumnya = saatIni;
+  if (!disentuh && D) {
+    const batas = document.documentElement.scrollHeight - window.innerHeight;
+    tayang += dt;
+    if (tayang > JEDA_AWAL) {
+      if (posisi < batas - 1) {
+        posisi = Math.min(batas, posisi + KECEPATAN * dt);
+        window.scrollTo(0, posisi);
+      } else {
+        diam += dt;
+        if (diam >= JEDA_AKHIR && tayang >= TAYANG_MIN) kecamatanBerikutnya();
+      }
+    }
+  }
+  requestAnimationFrame(gulir);
+}
+requestAnimationFrame(gulir);
+
+// Sentuhan menahan gerakan sementara, lalu dilanjutkan dari posisi terakhir
+addEventListener('touchstart', () => (disentuh = true), { passive: true });
+['touchend', 'touchcancel'].forEach((n) => addEventListener(n, () => {
+  setTimeout(() => { posisi = window.scrollY; disentuh = false; }, 2000);
+}));
+addEventListener('wheel', () => requestAnimationFrame(() => (posisi = window.scrollY)), { passive: true });
+
+// Jaga layar tetap menyala (bila didukung browser)
+const jagaLayar = () => navigator.wakeLock?.request('screen').catch(() => {});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) jagaLayar(); });
+jagaLayar();
 
 async function muatPublik() {
   try {
@@ -69,10 +103,8 @@ async function muatPublik() {
     if (!j.ok) throw new Error(j.error);
     D = j.data;
     await muatFoto().catch(() => {});
-    const pertama = !kecAktif;
     perbaruiBerita();
     tampilKecamatan();
-    if (pertama && kecAktif) jadwalkan();
     waktu.textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID');
   } catch (err) {
     if (D) waktu.textContent = 'Gagal memperbarui, mencoba lagi...';
