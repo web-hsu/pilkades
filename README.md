@@ -36,6 +36,12 @@ Jika `Kode.gs` diubah: **Deploy > Manage deployments > Edit > New version**.
 - Dashboard publik (tanpa login): `https://<username>.github.io/<nama-repo>/`
 - Login petugas dan admin: `https://<username>.github.io/<nama-repo>/login/`
 
+## Memperbarui dari versi lama
+Ganti `Kode.gs`, jalankan `perbaruiSheet` sekali, lalu deploy **New version**.
+
+## Foto calon
+Diunggah oleh Admin Kecamatan di menu **Calon Kades** (otomatis dipotong 4:5 dan diperkecil).
+
 ## Aturan
 - PIN disimpan dalam bentuk hash; 5 kali salah diblokir 15 menit.
 - Satu petugas untuk satu TPS. Total suara tidak boleh melebihi DPT.

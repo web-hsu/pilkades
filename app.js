@@ -34,6 +34,9 @@ async function api(aksi, data) {
 async function muat() {
   D = await api('muat');
   render();
+  await muatFoto();
+  // jangan gambar ulang form yang sedang diisi
+  if (D && tabAktif === 'rekap') render();
 }
 
 function keluar() {
@@ -112,9 +115,12 @@ function renderCalon() {
     form('tambahCalon', 'Tambah Calon Kepala Desa', `
       <label>Desa<select name="desaId" required>${opsi}</select></label>
       <label>Nomor urut<input name="noUrut" type="number" min="1" required></label>
-      <label>Nama calon<input name="nama" required></label>`) +
+      <label>Nama calon<input name="nama" required></label>
+      <label>Foto calon (opsional)<input name="foto" type="file" accept="image/*"></label>`) +
     D.desa.map((d) => daftar(esc(d.nama), calonDesa(d.id).map((c) =>
-      baris(`${c.noUrut}. ${c.nama}`, '', c.id, 'hapusCalon', false)))).join('');
+      `<div class="baris"><b>${esc(c.noUrut)}. ${esc(c.nama)}</b><div class="aksi">
+        <label class="unggah">${c.fotoV ? 'Ganti foto' : 'Unggah foto'}<input type="file" accept="image/*" data-foto="${c.id}" hidden></label>
+        <button class="kecil bahaya" data-hapus="hapusCalon" data-id="${c.id}">Hapus</button></div></div>`))).join('');
 }
 
 function renderPetugas() {
@@ -149,6 +155,36 @@ function renderInput() {
 
 /* ---------- Aksi ---------- */
 
+// Potong rasio 4:5 dan kompres agar muat dalam satu sel Spreadsheet
+async function kecilkan(file) {
+  const img = await createImageBitmap(file);
+  const kanvas = document.createElement('canvas');
+  kanvas.width = 240;
+  kanvas.height = 300;
+  const skala = Math.max(240 / img.width, 300 / img.height);
+  const w = img.width * skala, h = img.height * skala;
+  const ctx = kanvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 240, 300);
+  ctx.drawImage(img, (240 - w) / 2, (300 - h) / 2, w, h);
+  let mutu = 0.82, hasil = kanvas.toDataURL('image/jpeg', mutu);
+  while (hasil.length > 45000 && mutu > 0.3) hasil = kanvas.toDataURL('image/jpeg', (mutu -= 0.1));
+  return hasil;
+}
+
+document.addEventListener('change', async (e) => {
+  const el = e.target;
+  if (!el.dataset.foto || !el.files[0]) return;
+  try {
+    pesan('Mengunggah foto...');
+    await api('ubahFoto', { id: el.dataset.foto, foto: await kecilkan(el.files[0]) });
+    await muat();
+    pesan('Foto tersimpan');
+  } catch (err) {
+    pesan(err.message, true);
+  }
+});
+
 document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, aksi = f.dataset.form;
@@ -162,6 +198,7 @@ document.addEventListener('submit', async (e) => {
   }
   tombol.disabled = true;
   try {
+    if (data.foto instanceof File) data.foto = data.foto.size ? await kecilkan(data.foto) : '';
     const hasil = await api(aksi, data);
     if (aksi === 'login') {
       token = hasil.token;

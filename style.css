@@ -27,3 +27,34 @@ button.bahaya { background:var(--bahaya); }
 .angka b { display:block; font-size:24px; }
 #pesan { position:fixed; left:16px; right:16px; bottom:16px; max-width:500px; margin:auto; padding:12px; border-radius:8px; background:#17211d; color:#fff; display:none; }
 #pesan.salah { background:var(--bahaya); }
+
+/* Kartu hasil */
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:14px; margin-bottom:14px; align-items:start; }
+.grid .kartu { margin:0; }
+.status { float:right; font-size:12px; padding:3px 8px; border-radius:6px; background:#fff3cd; border:1px solid #e6c866; }
+.status.penuh { background:#e3f5c8; border-color:#8cbf4f; }
+.masuk { font-size:13px; }
+.masuk b:last-child { float:right; color:var(--utama); }
+.calon { display:flex; align-items:center; gap:10px; padding:10px 8px; border-radius:10px; }
+.calon.top { background:#e6f2ee; }
+.nomor { width:28px; height:28px; border-radius:50%; background:var(--garis); display:grid; place-items:center; font-weight:700; flex-shrink:0; }
+.foto { width:52px; height:64px; border-radius:6px; object-fit:cover; flex-shrink:0; background:#c9d6d1; display:grid; place-items:center; font-weight:700; }
+.info { flex:1; min-width:0; }
+.info .bar { height:6px; margin:6px 0 0; }
+.lencana { display:table; font-size:11px; font-weight:700; padding:2px 8px; margin-top:3px; border-radius:20px; background:var(--utama); color:#fff; }
+.nilai { text-align:right; }
+.nilai b { display:block; font-size:20px; }
+.nilai span { font-size:13px; color:var(--redup); }
+.unggah { margin:0; padding:5px 10px; border:1px solid var(--garis); border-radius:8px; cursor:pointer; }
+
+/* Dashboard publik */
+.publik main { max-width:1200px; }
+.ticker { position:sticky; top:0; z-index:2; display:flex; background:#17211d; color:#fff; }
+.cap { background:var(--bahaya); padding:10px 12px; font-weight:800; }
+.jalur { flex:1; overflow:hidden; white-space:nowrap; }
+#berita { display:inline-block; padding:10px 0 10px 100%; white-space:pre; animation:jalan 40s linear infinite; }
+.jalur:hover #berita { animation-play-state:paused; }
+@keyframes jalan { to { transform:translateX(-100%); } }
+#sorotan { max-width:640px; margin:0 auto; padding:16px 16px 0; }
+#sorotan .kartu { margin:0; border:2px solid var(--utama); animation:muncul .6s; }
+@keyframes muncul { from { opacity:0; transform:translateY(8px); } }
