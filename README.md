@@ -26,6 +26,16 @@ Tampilan di GitHub Pages, data di Google Spreadsheet (Apps Script).
 
 Jika `Kode.gs` diubah: **Deploy > Manage deployments > Edit > New version**.
 
+## Data simulasi
+- Buat: jalankan fungsi `buatSimulasi` (editor Apps Script atau menu **Quick Count** di Spreadsheet).
+- ID Login dan PIN simulasi ada di sheet `AkunSimulasi`.
+- Hapus: jalankan `hapusSimulasi`. Data asli tidak ikut terhapus.
+- Hapus data simulasi sebelum aplikasi dipakai sungguhan.
+
+## Alamat halaman
+- Dashboard publik (tanpa login): `https://<username>.github.io/<nama-repo>/`
+- Login petugas dan admin: `https://<username>.github.io/<nama-repo>/login/`
+
 ## Aturan
 - PIN disimpan dalam bentuk hash; 5 kali salah diblokir 15 menit.
 - Satu petugas untuk satu TPS. Total suara tidak boleh melebihi DPT.
