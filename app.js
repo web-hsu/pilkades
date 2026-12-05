@@ -1,0 +1,240 @@
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const NAMA_ROLE = { super: 'Superadmin', kec: 'Admin Kecamatan', desa: 'Admin Desa', petugas: 'Petugas Desa' };
+
+let token = sessionStorage.getItem('token');
+let D = null;          // data dari server
+let tabAktif = 'rekap';
+let timer;
+
+function pesan(teks, salah) {
+  const el = $('#pesan');
+  el.textContent = teks;
+  el.className = salah ? 'salah' : '';
+  el.style.display = 'block';
+  clearTimeout(timer);
+  timer = setTimeout(() => (el.style.display = 'none'), 4000);
+}
+
+async function api(aksi, data) {
+  if (!API_URL) throw new Error('API_URL di config.js belum diisi');
+  // text/plain agar tidak memicu preflight CORS di Apps Script
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ aksi, data, token })
+  });
+  const j = await res.json();
+  if (!j.ok) {
+    if (j.error === 'SESI_HABIS') { keluar(); throw new Error('Sesi habis, silakan masuk lagi'); }
+    throw new Error(j.error);
+  }
+  return j.data;
+}
+
+async function muat() {
+  D = await api('muat');
+  render();
+}
+
+function keluar() {
+  token = null; D = null; tabAktif = 'rekap';
+  sessionStorage.removeItem('token');
+  render();
+}
+
+/* ---------- Tampilan ---------- */
+
+function render() {
+  $('#keluar').hidden = $('#tab').hidden = !D;
+  if (!D) { $('#siapa').textContent = ''; return renderLogin(); }
+  const u = D.user;
+  $('#siapa').textContent = `${NAMA_ROLE[u.role]} · ${u.nama}`;
+
+  const tabs = [['rekap', 'Rekap Suara']].concat({
+    super: [['kec', 'Kecamatan']],
+    kec: [['desa', 'Desa'], ['calon', 'Calon Kades']],
+    desa: [['petugas', 'Petugas']],
+    petugas: [['input', 'Input Suara']]
+  }[u.role]);
+  $('#tab').innerHTML = tabs.map(([k, v]) =>
+    `<button data-tab="${k}" class="${k === tabAktif ? 'aktif' : ''}">${v}</button>`).join('');
+
+  ({ rekap: renderRekap, kec: renderKec, desa: renderDesa, calon: renderCalon,
+     petugas: renderPetugas, input: renderInput })[tabAktif]();
+}
+
+function renderLogin() {
+  $('#isi').innerHTML = `
+    <form class="kartu" data-form="login">
+      <h2>Masuk</h2>
+      <label>ID Login<input name="id" required autocomplete="username" autocapitalize="characters"></label>
+      <label>PIN<input name="pin" type="password" required autocomplete="current-password"></label>
+      <button>Masuk</button>
+      <p class="redup">ID Login diberikan oleh admin di tingkat atas Anda.</p>
+    </form>`;
+}
+
+const inputPin = '<label>PIN login (6 angka)<input name="pin" inputmode="numeric" pattern="\\d{6}" maxlength="6" required></label>';
+const form = (aksi, judul, isian) =>
+  `<form class="kartu" data-form="${aksi}"><h3>${judul}</h3>${isian}<button>Simpan</button></form>`;
+
+function daftar(judul, rows) {
+  return `<div class="kartu"><h3>${judul} (${rows.length})</h3>${rows.join('') || '<p class="redup">Belum ada data.</p>'}</div>`;
+}
+
+function baris(judul, ket, id, hapus, reset = true) {
+  return `<div class="baris"><div><b>${esc(judul)}</b><div class="redup">${ket}</div></div><div class="aksi">
+    ${reset ? `<button class="kecil" data-reset="${id}">Reset PIN</button>` : ''}
+    <button class="kecil bahaya" data-hapus="${hapus}" data-id="${id}">Hapus</button></div></div>`;
+}
+
+function renderKec() {
+  $('#isi').innerHTML =
+    form('tambahKecamatan', 'Tambah Kecamatan', '<label>Nama kecamatan<input name="nama" required></label>' + inputPin) +
+    daftar('Daftar Kecamatan', D.kecamatan.map((k) =>
+      baris(k.nama, `ID Login: <b>${k.id}</b>`, k.id, 'hapusKecamatan')));
+}
+
+function renderDesa() {
+  $('#isi').innerHTML =
+    form('tambahDesa', 'Tambah Desa', '<label>Nama desa<input name="nama" required></label>' + inputPin) +
+    daftar('Daftar Desa', D.desa.map((d) =>
+      baris(d.nama, `ID Login: <b>${d.id}</b>`, d.id, 'hapusDesa')));
+}
+
+function renderCalon() {
+  const opsi = D.desa.map((d) => `<option value="${d.id}">${esc(d.nama)}</option>`).join('');
+  $('#isi').innerHTML =
+    form('tambahCalon', 'Tambah Calon Kepala Desa', `
+      <label>Desa<select name="desaId" required>${opsi}</select></label>
+      <label>Nomor urut<input name="noUrut" type="number" min="1" required></label>
+      <label>Nama calon<input name="nama" required></label>`) +
+    D.desa.map((d) => daftar(esc(d.nama), calonDesa(d.id).map((c) =>
+      baris(`${c.noUrut}. ${c.nama}`, '', c.id, 'hapusCalon', false)))).join('');
+}
+
+function renderPetugas() {
+  $('#isi').innerHTML =
+    form('tambahPetugas', 'Tambah Petugas', `
+      <label>Nama petugas<input name="nama" required></label>
+      <label>Nomor TPS<input name="tps" type="number" min="1" required></label>
+      <label>Jumlah DPT di TPS<input name="dpt" type="number" min="1" required></label>` + inputPin) +
+    daftar('Daftar Petugas', D.petugas.map((p) =>
+      baris(p.nama, `TPS ${p.tps} · DPT ${p.dpt} · ID Login: <b>${p.id}</b>`, p.id, 'hapusPetugas')));
+}
+
+function renderInput() {
+  const u = D.user;
+  const calon = calonDesa(u.desaId);
+  const lama = D.suara.find((s) => s.petugasId === u.id);
+  if (!calon.length) {
+    $('#isi').innerHTML = '<div class="kartu">Data calon belum diisi oleh Admin Kecamatan.</div>';
+    return;
+  }
+  const angka = (name, label, val) =>
+    `<label>${label}<input name="${name}" type="number" inputmode="numeric" min="0" required value="${val ?? ''}"></label>`;
+  $('#isi').innerHTML = `
+    <form class="kartu" data-form="simpanSuara">
+      <h2>Hasil Suara TPS ${esc(u.tps)}</h2>
+      <p class="redup">DPT: ${D.petugas[0].dpt}${lama ? ' · Terakhir dikirim ' + new Date(lama.waktu).toLocaleString('id-ID') : ''}</p>
+      ${calon.map((c) => angka(c.id, `${c.noUrut}. ${esc(c.nama)}`, lama?.suara[c.id])).join('')}
+      ${angka('tidakSah', 'Suara tidak sah', lama?.tidakSah)}
+      <button>${lama ? 'Perbarui' : 'Kirim'} Hasil</button>
+    </form>`;
+}
+
+const calonDesa = (id) => D.calon.filter((c) => c.desaId === id).sort((a, b) => a.noUrut - b.noUrut);
+const jumlah = (arr) => arr.reduce((a, b) => a + Number(b), 0);
+const persen = (a, b) => (b ? (a / b) * 100 : 0).toFixed(1);
+
+function renderRekap() {
+  const masuk = D.suara.length, totalTps = D.tps.length;
+  const sah = jumlah(D.suara.flatMap((s) => Object.values(s.suara)));
+  const tidakSah = jumlah(D.suara.map((s) => s.tidakSah));
+  const dpt = jumlah(D.tps.map((t) => t.dpt));
+
+  const kartuDesa = (d) => {
+    const sm = D.suara.filter((s) => s.desaId === d.id);
+    const tps = D.tps.filter((t) => t.desaId === d.id).length;
+    const hasil = calonDesa(d.id).map((c) => ({ ...c, n: jumlah(sm.map((s) => s.suara[c.id] || 0)) }));
+    const total = jumlah(hasil.map((h) => h.n));
+    const maks = Math.max(0, ...hasil.map((h) => h.n));
+    const seri = hasil.filter((h) => h.n === maks).length > 1;
+    return `<div class="kartu"><h3>${esc(d.nama)}</h3>
+      <p class="redup">TPS masuk ${sm.length}/${tps} · Suara sah ${total} · Tidak sah ${jumlah(sm.map((s) => s.tidakSah))}</p>
+      ${hasil.map((h) => `
+        <div>${h.noUrut}. ${esc(h.nama)}: <b>${h.n}</b> (${persen(h.n, total)}%)
+          ${maks && h.n === maks ? (seri ? ' · Seri' : ' · Unggul') : ''}</div>
+        <div class="bar"><i style="width:${persen(h.n, total)}%"></i></div>`).join('') || '<p class="redup">Belum ada calon.</p>'}
+    </div>`;
+  };
+
+  $('#isi').innerHTML = `
+    <div class="angka">
+      <div class="kartu">TPS masuk<b>${masuk}/${totalTps}</b></div>
+      <div class="kartu">Partisipasi dari total DPT<b>${persen(sah + tidakSah, dpt)}%</b></div>
+      <div class="kartu">Suara sah<b>${sah}</b></div>
+      <div class="kartu">Tidak sah<b>${tidakSah}</b></div>
+    </div>
+    <p><button class="kecil" data-segar>Segarkan data</button>
+      <span class="redup">Hasil hitung cepat, bukan hasil resmi.</span></p>
+    ${D.kecamatan.map((k) => {
+      const desa = D.desa.filter((d) => d.kecId === k.id);
+      return desa.length ? `<h2>Kecamatan ${esc(k.nama)}</h2>${desa.map(kartuDesa).join('')}` : '';
+    }).join('') || '<div class="kartu">Belum ada data.</div>'}`;
+}
+
+/* ---------- Aksi ---------- */
+
+document.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target, aksi = f.dataset.form;
+  const tombol = f.querySelector('button');
+  let data = Object.fromEntries(new FormData(f));
+  if (aksi === 'simpanSuara') {
+    const { tidakSah, ...suara } = data;
+    data = { suara, tidakSah };
+    const total = jumlah(Object.values(suara));
+    if (!confirm(`Suara sah ${total}, tidak sah ${tidakSah}. Kirim?`)) return;
+  }
+  tombol.disabled = true;
+  try {
+    const hasil = await api(aksi, data);
+    if (aksi === 'login') {
+      token = hasil.token;
+      sessionStorage.setItem('token', token);
+    } else if (hasil.id) {
+      alert(`Berhasil. Catat ID Login: ${hasil.id}\nPIN: ${data.pin}`);
+    } else {
+      pesan('Tersimpan');
+    }
+    await muat();
+  } catch (err) {
+    pesan(err.message, true);
+  }
+  tombol.disabled = false;
+});
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  try {
+    if (b.dataset.tab) { tabAktif = b.dataset.tab; await muat(); }
+    else if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
+    else if ('segar' in b.dataset) { await muat(); pesan('Data diperbarui'); }
+    else if (b.dataset.hapus) {
+      if (!confirm('Hapus data ini?')) return;
+      await api(b.dataset.hapus, { id: b.dataset.id }); await muat();
+    } else if (b.dataset.reset) {
+      const pin = prompt('PIN baru (6 angka):');
+      if (!pin) return;
+      await api('resetPin', { id: b.dataset.reset, pin }); pesan('PIN diganti');
+    }
+  } catch (err) {
+    pesan(err.message, true);
+  }
+});
+
+render();
+if (token) muat().catch((e) => pesan(e.message, true));
