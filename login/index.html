@@ -4,18 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Login - Quick Count Pilkades Serentak</title>
-  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../style.css?v=12">
 </head>
 <body>
   <header>
-    <div><strong>Quick Count Pilkades</strong><small id="siapa"></small></div>
+    <button id="burger" class="ghost" aria-label="Menu" hidden>&#9776;</button>
+    <div class="merek"><strong>Quick Count Pilkades</strong><small id="siapa"></small></div>
     <button id="keluar" class="ghost" hidden>Keluar</button>
   </header>
-  <nav id="tab" hidden></nav>
-  <main id="isi"></main>
+  <div class="badan">
+    <nav id="tab" hidden></nav>
+    <main id="isi"></main>
+  </div>
   <div id="pesan" role="status"></div>
   <script src="../config.js"></script>
-  <script src="../rekap.js"></script>
-  <script src="../app.js"></script>
+  <script src="../rekap.js?v=12"></script>
+  <script src="../app.js?v=12"></script>
 </body>
 </html>
