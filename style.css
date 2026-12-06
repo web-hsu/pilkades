@@ -79,3 +79,12 @@ body.publik { height:100vh; height:100dvh; display:flex; flex-direction:column; 
 .publik .ticker { position:static; }
 .publik footer { flex-shrink:0; text-align:center; padding:8px 16px calc(8px + env(safe-area-inset-bottom)); font-size:13px; color:var(--redup); background:var(--kartu); }
 .publik main { padding-bottom:0; }
+
+.publik header { gap:12px; }
+.publik header .logo { height:56px; width:auto; flex-shrink:0; }
+.publik .judul-tengah { flex:1; text-align:center; min-width:0; }
+.publik .judul-tengah strong { font-size:clamp(14px,2.4vw,24px); }
+.publik header { padding:8px 12px; }
+.publik header .logo { height:44px; max-width:30%; object-fit:contain; background:#fff; border-radius:8px; padding:3px; }
+.publik .judul-tengah small { display:inline; margin:0 4px; font-size:11px; }
+.publik .judul-tengah strong { display:block; font-size:clamp(13px,3.6vw,22px); }
