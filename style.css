@@ -88,3 +88,9 @@ body.publik { height:100vh; height:100dvh; display:flex; flex-direction:column; 
 .publik header .logo { height:44px; max-width:30%; object-fit:contain; background:#fff; border-radius:8px; padding:3px; }
 .publik .judul-tengah small { display:inline; margin:0 4px; font-size:11px; }
 .publik .judul-tengah strong { display:block; font-size:clamp(13px,3.6vw,22px); }
+
+/* Logo tanpa latar, tinggi sama, ikut ukuran layar */
+.publik header .logo { height:clamp(48px,9vh,96px); width:auto; max-width:28%; background:none; padding:0; border-radius:0; object-fit:contain; }
+.publik .judul-tengah strong { font-size:clamp(13px,3.4vw,26px); line-height:1.25; }
+.publik header .logo { height:clamp(52px,10vh,100px); max-width:34%; }
+.publik header { align-items:center; }
