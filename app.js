@@ -52,7 +52,8 @@ function renderRekap() {
 }
 
 function render() {
-  $('#keluar').hidden = $('#tab').hidden = !D;
+  $('#keluar').hidden = $('#tab').hidden = $('#burger').hidden = !D;
+  document.body.classList.toggle('masuk', !!D);
   if (!D) { $('#siapa').textContent = ''; return renderLogin(); }
   const u = D.user;
   $('#siapa').textContent = `${NAMA_ROLE[u.role]} · ${u.nama}`;
@@ -60,7 +61,7 @@ function render() {
   const tabs = [['rekap', 'Rekap Suara']].concat({
     super: [['kec', 'Kecamatan']],
     kec: [['desa', 'Desa'], ['calon', 'Calon Kades']],
-    desa: [['petugas', 'Petugas']],
+    desa: [['petugas', 'Petugas & TPS'], ['input', 'Input Suara']],
     petugas: [['input', 'Input Suara']]
   }[u.role]);
   $('#tab').innerHTML = tabs.map(([k, v]) =>
@@ -75,13 +76,13 @@ function renderLogin() {
     <form class="kartu" data-form="login">
       <h2>Masuk</h2>
       <label>ID Login<input name="id" required autocomplete="username" autocapitalize="characters"></label>
-      <label>PIN<input name="pin" type="password" required autocomplete="current-password"></label>
+      <label id="labelPin" hidden>PIN Superadmin<input name="pin" type="password" autocomplete="current-password"></label>
       <button>Masuk</button>
       <p class="redup">ID Login diberikan oleh admin di tingkat atas Anda.</p>
     </form>`;
 }
 
-const inputPin = '<label>PIN login (6 angka)<input name="pin" inputmode="numeric" pattern="\\d{6}" maxlength="6" required></label>';
+const inputPin = '';
 const form = (aksi, judul, isian) =>
   `<form class="kartu" data-form="${aksi}"><h3>${judul}</h3>${isian}<button>Simpan</button></form>`;
 
@@ -89,9 +90,8 @@ function daftar(judul, rows) {
   return `<div class="kartu"><h3>${judul} (${rows.length})</h3>${rows.join('') || '<p class="redup">Belum ada data.</p>'}</div>`;
 }
 
-function baris(judul, ket, id, hapus, reset = true) {
+function baris(judul, ket, id, hapus) {
   return `<div class="baris"><div><b>${esc(judul)}</b><div class="redup">${ket}</div></div><div class="aksi">
-    ${reset ? `<button class="kecil" data-reset="${id}">Reset PIN</button>` : ''}
     <button class="kecil bahaya" data-hapus="${hapus}" data-id="${id}">Hapus</button></div></div>`;
 }
 
@@ -133,20 +133,37 @@ function renderPetugas() {
       baris(p.nama, `TPS ${p.tps} · DPT ${p.dpt} · ID Login: <b>${p.id}</b>`, p.id, 'hapusPetugas')));
 }
 
+let tpsPilih = '';
+
 function renderInput() {
   const u = D.user;
-  const calon = calonDesa(u.desaId);
-  const lama = D.suara.find((s) => s.petugasId === u.id);
+  const desaId = u.role === 'desa' ? u.id : u.desaId;
+  const calon = calonDesa(desaId);
   if (!calon.length) {
     $('#isi').innerHTML = '<div class="kartu">Data calon belum diisi oleh Admin Kecamatan.</div>';
     return;
   }
+  let target = D.petugas[0], pilih = '';
+  if (u.role === 'desa') {
+    if (!D.petugas.length) {
+      $('#isi').innerHTML = '<div class="kartu">Tambahkan TPS terlebih dahulu di menu Petugas &amp; TPS.</div>';
+      return;
+    }
+    const daftar = [...D.petugas].sort((a, b) => a.tps - b.tps);
+    target = daftar.find((p) => p.id === tpsPilih) || daftar[0];
+    tpsPilih = target.id;
+    pilih = `<label>TPS<select id="pilihTps">${daftar.map((p) =>
+      `<option value="${p.id}" ${p.id === target.id ? 'selected' : ''}>TPS ${esc(p.tps)} - ${esc(p.nama)}${D.suara.some((s) => s.petugasId === p.id) ? ' (sudah ada)' : ''}</option>`).join('')}</select></label>`;
+  }
+  const lama = D.suara.find((s) => s.petugasId === target.id);
   const angka = (name, label, val) =>
     `<label>${label}<input name="${name}" type="number" inputmode="numeric" min="0" required value="${val ?? ''}"></label>`;
   $('#isi').innerHTML = `
     <form class="kartu" data-form="simpanSuara">
-      <h2>Hasil Suara TPS ${esc(u.tps)}</h2>
-      <p class="redup">DPT: ${D.petugas[0].dpt}${lama ? ' · Terakhir dikirim ' + new Date(lama.waktu).toLocaleString('id-ID') : ''}</p>
+      <h2>Hasil Suara TPS ${esc(target.tps)}</h2>
+      ${pilih}
+      <input type="hidden" name="petugasId" value="${target.id}">
+      <p class="redup">DPT: ${esc(target.dpt)}${lama ? ' · Terakhir dikirim ' + new Date(lama.waktu).toLocaleString('id-ID') : ''}</p>
       ${calon.map((c) => angka(c.id, `${c.noUrut}. ${esc(c.nama)}`, lama?.suara[c.id])).join('')}
       ${angka('tidakSah', 'Suara tidak sah', lama?.tidakSah)}
       <button>${lama ? 'Perbarui' : 'Kirim'} Hasil</button>
@@ -174,6 +191,7 @@ async function kecilkan(file) {
 
 document.addEventListener('change', async (e) => {
   const el = e.target;
+  if (el.id === 'pilihTps') { tpsPilih = el.value; renderInput(); return; }
   if (!el.dataset.foto || !el.files[0]) return;
   try {
     pesan('Mengunggah foto...');
@@ -191,8 +209,8 @@ document.addEventListener('submit', async (e) => {
   const tombol = f.querySelector('button');
   let data = Object.fromEntries(new FormData(f));
   if (aksi === 'simpanSuara') {
-    const { tidakSah, ...suara } = data;
-    data = { suara, tidakSah };
+    const { tidakSah, petugasId, ...suara } = data;
+    data = { suara, tidakSah, petugasId };
     const total = jumlah(Object.values(suara));
     if (!confirm(`Suara sah ${total}, tidak sah ${tidakSah}. Kirim?`)) return;
   }
@@ -204,7 +222,7 @@ document.addEventListener('submit', async (e) => {
       token = hasil.token;
       sessionStorage.setItem('token', token);
     } else if (hasil.id) {
-      alert(`Berhasil. Catat ID Login: ${hasil.id}\nPIN: ${data.pin}`);
+      alert(`Berhasil. ID Login: ${hasil.id}\nBagikan ID ini hanya kepada yang bersangkutan.`);
     } else {
       pesan('Tersimpan');
     }
@@ -219,16 +237,13 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   try {
-    if (b.dataset.tab) { tabAktif = b.dataset.tab; await muat(); }
+    if (b.dataset.tab) { tabAktif = b.dataset.tab; document.body.classList.remove('menu-buka'); await muat(); }
+    else if (b.id === 'burger') document.body.classList.toggle('menu-buka');
     else if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
     else if ('segar' in b.dataset) { await muat(); pesan('Data diperbarui'); }
     else if (b.dataset.hapus) {
       if (!confirm('Hapus data ini?')) return;
       await api(b.dataset.hapus, { id: b.dataset.id }); await muat();
-    } else if (b.dataset.reset) {
-      const pin = prompt('PIN baru (6 angka):');
-      if (!pin) return;
-      await api('resetPin', { id: b.dataset.reset, pin }); pesan('PIN diganti');
     }
   } catch (err) {
     pesan(err.message, true);
@@ -237,3 +252,7 @@ document.addEventListener('click', async (e) => {
 
 render();
 if (token) muat().catch((e) => pesan(e.message, true));
+
+document.addEventListener('input', (e) => {
+  if (e.target.name === 'id' && $('#labelPin')) $('#labelPin').hidden = e.target.value.trim().toUpperCase() !== 'SUPER';
+});
