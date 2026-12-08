@@ -37,11 +37,13 @@ function dataDesa(d) {
   const maks = Math.max(0, ...hasil.map((h) => h.n));
   const teratas = maks ? hasil.filter((h) => h.n === maks) : [];
   const tidakSah = jumlah(sm.map((s) => s.tidakSah));
+  const langsung = sm.some((s) => s.langsung);
   return {
     d, hasil, total, teratas, tidakSah,
     kec: D.kecamatan.find((k) => k.id === d.kecId)?.nama || '',
     masuk: sm.length, tps: tps.length,
-    lengkap: tps.length > 0 && sm.length === tps.length,
+    langsung,
+    lengkap: langsung || (tps.length > 0 && sm.length === tps.length),
     hadir: total + tidakSah, dpt: jumlah(tps.map((t) => t.dpt)),
     waktu: sm.map((s) => s.waktu).filter(Boolean).sort().pop()
   };
@@ -55,7 +57,7 @@ function judulSorotan(x) {
 function kartuDesa(x, sorot) {
   const label = x.teratas.length > 1 ? 'Seri' : x.lengkap ? '&#9733; Suara terbanyak' : 'Unggul sementara';
   return `<article class="kartu">
-    <span class="status ${x.lengkap ? 'penuh' : ''}">${x.lengkap ? 'Semua TPS masuk' : x.masuk ? 'Sedang dihitung' : 'Belum ada suara'}</span>
+    <span class="status ${x.lengkap ? 'penuh' : ''}">${x.langsung ? 'Data masuk' : x.lengkap ? 'Semua TPS masuk' : x.masuk ? 'Sedang dihitung' : 'Belum ada suara'}</span>
     ${sorot ? judulSorotan(x) : `<h3>Desa ${esc(x.d.nama)}${x.d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</h3>
     <p class="redup">Kecamatan ${esc(x.kec)} · ${x.masuk} dari ${x.tps} TPS</p>`}
     ${sorot ? '' : `<div class="masuk">Suara masuk <b>${angkaID(x.hadir)}</b> dari ${angkaID(x.dpt)} DPT <b>${persen(x.hadir, x.dpt)}%</b></div>
