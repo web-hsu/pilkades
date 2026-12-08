@@ -495,3 +495,24 @@ body.publik { --jarak:clamp(6px,1.3vh,12px); --sisi:clamp(8px,1.2vw,16px); }
   .publik #judul { padding:var(--jarak) var(--sisi) 0; }
   .publik main#isi { padding-left:var(--sisi); padding-right:var(--sisi); }
 }
+
+/* v31: logo Pemda +10%, logo Bangkit -10%; label status lebih kecil & seimbang dengan nama desa */
+.publik .logos.logo-kiri .logo { height:calc(clamp(26px,4.5vw,52px) * 1.1); }
+.publik .logos:not(.logo-kiri) .logo { height:calc(clamp(26px,4.5vw,52px) * .9); }
+@media (min-width:900px) {
+  .publik .logos.logo-kiri .logo { height:calc(min(6.2vh,54px) * 1.1); }
+  .publik .logos:not(.logo-kiri) .logo { height:calc(min(6.2vh,54px) * .9); }
+}
+@media (max-width:600px) {
+  .publik .logos.logo-kiri .logo { height:calc(clamp(22px,6.5vw,34px) * 1.1); }
+  .publik .logos:not(.logo-kiri) .logo { height:calc(clamp(22px,6.5vw,34px) * .9); }
+}
+
+.publik .grid .kartu > .status { font-size:11px; padding-left:24px; padding-right:20px; }
+.publik .grid .kartu > .status::after { left:6px; right:12px; height:24px; }
+.publik .grid .kartu > .status::before { left:14px; width:8px; height:8px; margin-top:-4px; }
+@media (max-width:600px) {
+  .publik .grid .kartu > .status { font-size:10px; padding-left:22px; padding-right:16px; }
+  .publik .grid .kartu > .status::after { height:22px; }
+  .publik .grid .kartu > .status::before { left:12px; }
+}
