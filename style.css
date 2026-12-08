@@ -516,3 +516,16 @@ body.publik { --jarak:clamp(6px,1.3vh,12px); --sisi:clamp(8px,1.2vw,16px); }
   .publik .grid .kartu > .status::after { height:22px; }
   .publik .grid .kartu > .status::before { left:12px; }
 }
+
+/* v32: teks berjalan lebih ramping & seimbang; keterangan footer lebih jelas */
+.publik .ticker { align-items:stretch; font-size:clamp(12px,1.05vw,16px); line-height:1.2; }
+.publik .ticker .cap { display:flex; align-items:center; padding:0 clamp(10px,1.2vw,18px); font-size:clamp(12px,1vw,15px); font-weight:800; }
+.publik #jalan { display:inline-block; padding:clamp(6px,.9vh,9px) 0 clamp(6px,.9vh,9px) 100%; }
+.publik #jalan, .publik #waktu, .publik #berita { font-size:inherit; }
+.publik .jalur { display:flex; align-items:center; }
+.publik footer { padding:clamp(6px,1vh,10px) 16px calc(clamp(6px,1vh,10px) + env(safe-area-inset-bottom)); font-size:clamp(12px,1.1vw,15px); font-weight:600; line-height:1.45; color:#0a2a5e; background:#d9e6f5; border-top:1px solid #b9cde6; }
+@media (max-width:600px) {
+  .publik .ticker { font-size:12px; }
+  .publik .ticker .cap { font-size:11px; padding:0 9px; }
+  .publik footer { font-size:11.5px; }
+}
