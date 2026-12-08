@@ -89,17 +89,13 @@ addEventListener('wheel', () => requestAnimationFrame(() => (posisi = isi.scroll
 
 // Layar penuh: browser hanya mengizinkan setelah ada sentuhan/klik pertama.
 // Bila dibuka dari ikon Layar Utama, manifest.json membuatnya langsung penuh.
-const petunjuk = document.querySelector('#petunjuk');
 const sudahPenuh = () => document.fullscreenElement ||
   matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
-const aturPetunjuk = () => (petunjuk.hidden = !!sudahPenuh() || !document.fullscreenEnabled);
 const layarPenuh = () => {
   if (!sudahPenuh()) document.documentElement.requestFullscreen?.().catch(() => {});
 };
 addEventListener('click', layarPenuh);
 addEventListener('keydown', layarPenuh);
-document.addEventListener('fullscreenchange', aturPetunjuk);
-aturPetunjuk();
 layarPenuh(); // berhasil langsung pada mode kiosk tertentu
 
 // Jaga layar tetap menyala (bila didukung browser)

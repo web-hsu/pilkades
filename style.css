@@ -191,3 +191,13 @@ body.inputsuara { background:#eef1f9; }
   .petak .ket { display:none; }
   .petak .bar { left:12px; right:12px; bottom:7px; height:4px; }
 }
+
+/* Dashboard publik di HP: ukuran judul dan logo seimbang */
+@media (max-width:600px) {
+  .publik header { gap:8px; padding:10px 12px; }
+  .publik .judul-tengah .t1 { font-size:3.5vw; }
+  .publik .judul-tengah .t2 { font-size:3.1vw; }
+  .publik .judul-tengah small { font-size:2.6vw; margin:0; }
+  .publik .logos { gap:6px; }
+  .publik .logos .logo { height:clamp(30px,9.6vw,50px); }
+}
