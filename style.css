@@ -112,3 +112,30 @@ body:not(.masuk) .badan main { margin:0 auto; }
 }
 
 .paw { display:inline-block; vertical-align:middle; font-size:11px; font-weight:700; padding:2px 7px; margin-left:6px; border-radius:20px; background:#fff3cd; border:1px solid #e6c866; color:#17211d; }
+
+/* Halaman /inputsuara */
+.pilih { position:relative; display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; margin-bottom:10px; padding:16px; text-align:left; background:var(--kartu); color:#17211d; border:1px solid var(--garis); border-radius:12px; }
+.pilih b { display:block; font-size:17px; }
+.pilih small { display:block; color:var(--redup); font-weight:400; margin-top:2px; }
+.pilih .panah { font-size:28px; color:var(--utama); }
+.pilih .bar { position:absolute; left:16px; right:16px; bottom:8px; height:4px; margin:0; }
+.pilih:has(.bar) { padding-bottom:22px; }
+.lencana.ok { background:#e3f5c8; border:1px solid #8cbf4f; color:#17211d; }
+.lencana.belum { background:#fff3cd; border:1px solid #e6c866; color:#17211d; }
+.pilih .lencana { display:inline-block; margin:0; padding:4px 10px; font-size:13px; white-space:nowrap; }
+.kembali { margin-bottom:12px; }
+.ringkas { font-size:16px; }
+.inputsuara label .nomor { display:inline-grid; margin-right:6px; width:24px; height:24px; font-size:13px; }
+.inputsuara input[type=number] { font-size:20px; }
+#pesan.sukses { background:var(--utama); font-weight:600; }
+
+/* Header dashboard: judul rata kiri, logo di kanan */
+.publik header { justify-content:space-between; }
+.publik .judul-tengah { flex:1; text-align:left; }
+.publik .judul-tengah small { display:block; margin:2px 0 0; }
+.publik .logos { display:flex; align-items:center; gap:clamp(6px,2vw,14px); flex-shrink:0; }
+.publik .logos .logo { height:clamp(40px,8vh,84px); max-width:none; width:auto; }
+.publik footer { line-height:1.4; font-size:12px; }
+.publik .logos .logo { height:clamp(28px,5vh,72px); }
+.publik .judul-tengah strong { font-size:clamp(12px,3.3vw,24px); }
+.publik .judul-tengah small { font-size:10px; }
