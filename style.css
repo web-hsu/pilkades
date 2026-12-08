@@ -139,3 +139,12 @@ body:not(.masuk) .badan main { margin:0 auto; }
 .publik .logos .logo { height:clamp(28px,5vh,72px); }
 .publik .judul-tengah strong { font-size:clamp(12px,3.3vw,24px); }
 .publik .judul-tengah small { font-size:10px; }
+
+/* Header: judul satu baris, logo seimbang */
+.publik header { align-items:center; padding:10px clamp(12px,2vw,32px); }
+.publik .judul-tengah { display:flex; flex-direction:column; justify-content:center; gap:2px; }
+.publik .judul-tengah .t1 { display:block; white-space:nowrap; font-size:clamp(12px,3.2vw,34px); line-height:1.2; }
+.publik .judul-tengah .t2 { display:block; white-space:nowrap; font-size:clamp(10px,2.2vw,22px); opacity:.9; }
+.publik .judul-tengah small { font-size:clamp(9px,1.4vw,13px); }
+.publik .logos { gap:clamp(8px,1.5vw,20px); }
+.publik .logos .logo { height:clamp(30px,6vw,84px); }
