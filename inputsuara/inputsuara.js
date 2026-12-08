@@ -61,20 +61,30 @@ function renderLogin() {
     </form>`;
 }
 
+const IKON = {
+  kosong: '<svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  sebagian: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>',
+  penuh: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>'
+};
+
 function renderBeranda() {
   const kec = D.kecamatan.filter((k) => desaKec(k.id).length);
   const semua = D.desa.filter((d) => kec.some((k) => k.id === d.kecId));
   const sudah = semua.filter((d) => suaraDesa(d.id)).length;
   $('#isi').innerHTML = `
     <div class="ringkas"><span><b>${sudah} dari ${semua.length}</b> desa sudah diinput</span><small>Pilih kecamatan untuk mengisi hasil suara</small></div>
-    <div class="papan">${kec.map((k) => {
+    <div class="rak">${kec.map((k) => {
       const desa = desaKec(k.id), n = desa.filter((d) => suaraDesa(d.id)).length;
       const status = n === desa.length ? 'penuh' : n ? 'sebagian' : 'kosong';
-      return `<button class="petak ${status}" data-kec="${esc(k.id)}">
-        <span class="nama">${esc(k.nama)}</span>
-        <span class="besar">${n}<small> / ${desa.length}</small></span>
-        <span class="ket">desa sudah diinput</span>
-        <i class="bar"><i style="width:${(n / desa.length) * 100}%"></i></i>
+      const ket = n === desa.length ? 'Semua desa sudah diinput' : `${desa.length - n} desa belum diinput`;
+      return `<button class="kartu-kec ${status}" data-kec="${esc(k.id)}">
+        <span class="ikon">${IKON[status]}</span>
+        <span class="teks">
+          <span class="label">${esc(k.nama)}</span>
+          <span class="angka-besar">${n}<small> / ${desa.length} desa</small></span>
+          <span class="sub">${ket}</span>
+        </span>
+        <i class="garis"><i style="width:${(n / desa.length) * 100}%"></i></i>
       </button>`;
     }).join('') || '<div class="kartu">Belum ada data kecamatan.</div>'}</div>`;
 }

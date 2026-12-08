@@ -1,0 +1,45 @@
+/* Halaman /inputsuara: papan kecamatan bergaya kartu ringkasan */
+.inputsuara main.lebar { max-width:1700px; }
+.inputsuara .ringkas { display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; padding:14px 20px; margin-bottom:16px; background:linear-gradient(135deg,#f6faf8,#e8f3ee); border:1px solid #d6e6de; border-radius:20px; font-size:18px; }
+.inputsuara .ringkas small { color:#5d6f67; font-size:13px; }
+
+.rak { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:16px; }
+@media (min-width:1100px) { .rak { grid-template-columns:repeat(5,1fr); } }
+
+.kartu-kec {
+  --aksen:#2f7be0; --latar1:#f6f9ff; --latar2:#e8f0ff; --garis:#d9e5fb; --ikon-bg:#fff;
+  display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:16px; row-gap:14px;
+  width:100%; min-height:150px; padding:20px; text-align:left; cursor:pointer; color:#17211d; font:inherit; font-weight:400;
+  background:linear-gradient(135deg,var(--latar1),var(--latar2)); border:1px solid var(--garis); border-radius:24px;
+  box-shadow:0 1px 2px #0f2a4a0d; transition:transform .15s, box-shadow .15s;
+}
+.kartu-kec:hover { transform:translateY(-2px); box-shadow:0 8px 20px #0f2a4a1a; }
+.kartu-kec.sebagian { --aksen:#d98a00; --latar1:#fffaf0; --latar2:#fff0d2; --garis:#f3e1b4; }
+.kartu-kec.penuh { --aksen:#1f9d55; --latar1:#f4fbf6; --latar2:#dff3e5; --garis:#c3e5cd; }
+
+.kartu-kec .ikon { display:grid; place-items:center; width:64px; height:64px; background:var(--ikon-bg); border-radius:18px; box-shadow:0 2px 6px #0f2a4a14; }
+.kartu-kec .ikon svg { width:30px; height:30px; fill:none; stroke:var(--aksen); stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+.kartu-kec .teks { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.kartu-kec .label { font-size:14px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#3c4a5c; }
+.kartu-kec .angka-besar { font-size:clamp(34px,3.2vw,48px); font-weight:800; line-height:1.1; color:#111827; }
+.kartu-kec .angka-besar small { font-size:15px; font-weight:500; color:#4b5563; }
+.kartu-kec .sub { font-size:13px; color:#5d6a78; }
+.kartu-kec .garis { grid-column:1 / -1; display:block; height:8px; background:#fff9; border-radius:6px; overflow:hidden; }
+.kartu-kec .garis i { display:block; height:100%; background:var(--aksen); border-radius:6px; }
+
+/* Daftar desa */
+.papan.desa { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); gap:14px; }
+.papan.desa .pilih { margin:0; border-radius:20px; padding:18px; }
+
+@media (max-width:600px) {
+  .rak { grid-template-columns:repeat(2,1fr); gap:8px; }
+  .kartu-kec { min-height:0; padding:10px; column-gap:8px; row-gap:8px; border-radius:16px; grid-template-columns:1fr; }
+  .kartu-kec .ikon { display:none; }
+  .kartu-kec .label { font-size:11px; }
+  .kartu-kec .angka-besar { font-size:26px; }
+  .kartu-kec .angka-besar small { font-size:11px; }
+  .kartu-kec .sub { display:none; }
+  .kartu-kec .garis { height:6px; }
+  .inputsuara .ringkas { font-size:16px; padding:10px 14px; margin-bottom:8px; }
+  .inputsuara .ringkas small { display:none; }
+}
