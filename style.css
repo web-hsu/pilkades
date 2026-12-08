@@ -212,3 +212,17 @@ body.inputsuara { background:#eef1f9; }
 .baris-calon .isian label { margin:0; }
 .baris-calon .aksi { flex-wrap:wrap; align-items:center; }
 .baris-calon input[readonly] { background:var(--bg); }
+
+/* Perpindahan antar kecamatan: dikendalikan transisi.js (crossfade halus) */
+.publik .judul-kec,
+.publik .grid .kartu { animation:none; }
+.publik #judul, .publik main#isi { will-change:opacity,transform; backface-visibility:hidden; }
+.ghost-pindah { pointer-events:none; }
+@media (prefers-reduced-motion:reduce) { .ghost-pindah { display:none; } }
+
+/* "Diperbarui" dipindah ke teks berjalan; judul hanya 2 baris */
+#jalan { display:inline-block; padding:10px 0 10px 100%; white-space:pre; animation:jalan 40s linear infinite; }
+.jalur:hover #jalan { animation-play-state:paused; }
+#jalan #berita { display:inline; padding:0; animation:none; }
+#waktu { display:inline; font-weight:700; color:#ffd966; }
+#waktu:not(:empty)::after { content:"   •   "; font-weight:400; color:#fff; }
