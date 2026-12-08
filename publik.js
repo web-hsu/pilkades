@@ -10,7 +10,7 @@ function perbaruiBerita() {
   const daftar = D.desa.map(dataDesa).filter((x) => x.masuk)
     .sort((a, b) => String(b.waktu).localeCompare(String(a.waktu)));
   const teks = daftar.map((x) => {
-    const awal = `Desa ${x.d.nama}, Kec. ${x.kec}: `;
+    const awal = `Desa ${x.d.nama}${x.d.jenis === 'PAW' ? ' (PAW)' : ''}, Kec. ${x.kec}: `;
     if (!x.teratas.length) return awal + 'belum ada suara sah';
     const n = x.teratas[0].n;
     const nama = x.teratas.map((t) => t.nama).join(' dan ');

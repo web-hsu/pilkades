@@ -49,14 +49,14 @@ function dataDesa(d) {
 
 // Judul kartu di dashboard publik
 function judulSorotan(x) {
-  return `<div class="wilayah"><span>DESA</span><h3>${esc(x.d.nama)}</h3></div>`;
+  return `<div class="wilayah"><span>DESA</span><h3>${esc(x.d.nama)}${x.d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</h3></div>`;
 }
 
 function kartuDesa(x, sorot) {
   const label = x.teratas.length > 1 ? 'Seri' : x.lengkap ? '&#9733; Suara terbanyak' : 'Unggul sementara';
   return `<article class="kartu">
     <span class="status ${x.lengkap ? 'penuh' : ''}">${x.lengkap ? 'Semua TPS masuk' : x.masuk ? 'Sedang dihitung' : 'Belum ada suara'}</span>
-    ${sorot ? judulSorotan(x) : `<h3>Desa ${esc(x.d.nama)}</h3>
+    ${sorot ? judulSorotan(x) : `<h3>Desa ${esc(x.d.nama)}${x.d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</h3>
     <p class="redup">Kecamatan ${esc(x.kec)} · ${x.masuk} dari ${x.tps} TPS</p>`}
     ${sorot ? '' : `<div class="masuk">Suara masuk <b>${angkaID(x.hadir)}</b> dari ${angkaID(x.dpt)} DPT <b>${persen(x.hadir, x.dpt)}%</b></div>
     <div class="bar"><i style="width:${persen(x.hadir, x.dpt)}%"></i></div>`}
