@@ -187,6 +187,15 @@ const jagaLayar = () => navigator.wakeLock?.request('screen').catch(() => {});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) jagaLayar(); });
 jagaLayar();
 
+// Ganti inisial dengan foto begitu fotonya siap, tanpa menggambar ulang kartu
+function gantiFoto(ids) {
+  ids.forEach((id) => {
+    const c = D.calon.find((x) => x.id === id);
+    if (!c) return;
+    document.querySelectorAll(`[data-fid="${id}"]`).forEach((el) => { el.outerHTML = htmlFoto(c); });
+  });
+}
+
 async function muatPublik() {
   try {
     if (!API_URL) throw new Error('API_URL di config.js belum diisi');
@@ -198,10 +207,11 @@ async function muatPublik() {
     const j = await res.json();
     if (!j.ok) throw new Error(j.error);
     D = j.data;
-    await muatFoto().catch(() => {});
     perbaruiBerita();
     tampilRingkasan();
     tampilKecamatan();
+    // Foto dimuat di latar belakang: kartu tampil dulu (inisial), foto menyusul. Foto kecamatan yang sedang tampil didahulukan.
+    muatFoto(gantiFoto, (c) => desaKec(kecAktif).some((d) => d.id === c.desaId)).catch(() => {});
     document.querySelector('#jamUpdate').textContent = new Date()
       .toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) + ' WITA';
     document.querySelector('#live').classList.remove('putus');
