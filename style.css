@@ -440,3 +440,45 @@ body.publik {
 @media (max-width:600px) {
   .publik .grid .kartu > .wilayah { background-image:none; padding-left:10px; }
 }
+
+/* v28: header & teks berjalan memakai dua warna yang sama dengan pil kecamatan (biru -> teal) */
+body.publik { --gradasi:linear-gradient(90deg,var(--biru2),var(--hijau) 70%,var(--teal2)); }
+.publik header {
+  background:
+    linear-gradient(115deg,transparent 60%,#ffffff14 60.2% 64%,transparent 64.2%),
+    var(--gradasi);
+}
+.live { background:#0a2a5e55; }
+.publik .ticker { background:var(--gradasi); }
+
+/* v29: halaman /login dan /inputsuara memakai palet yang sama (biru -> teal -> emas) */
+:root {
+  --utama:#0c7a69;         /* teal: tombol, tab aktif, bar */
+  --biru:#0a2a5e;
+  --biru2:#0e4a9a;
+  --hijau:#0c7a69;
+  --teal2:#12957a;
+  --emas:#ffcc1f;
+  --gradasi:linear-gradient(90deg,var(--biru2),var(--hijau) 70%,var(--teal2));
+  --bg:#eef4fa;
+  --garis:#d6e2f2;
+  --redup:#5b6b80;
+}
+body:not(.publik) header { background:var(--gradasi); border-bottom:3px solid var(--emas); }
+body:not(.publik) header .merek strong { font-size:17px; }
+body:not(.publik) header small { color:var(--emas); opacity:1; font-weight:600; }
+body:not(.publik) button:not(.ghost):not(.bahaya):not(.kecil):hover { filter:brightness(1.08); }
+.badan nav#tab { border-right-color:var(--garis); }
+.badan nav#tab button.aktif { background:var(--gradasi); }
+.kartu { border-color:var(--garis); box-shadow:0 2px 8px #0a2a5e10; }
+input:focus, select:focus { outline:2px solid var(--biru2); outline-offset:0; border-color:var(--biru2); }
+.calon.top { background:#e3f1ee; }
+
+/* /inputsuara */
+body.inputsuara { background:var(--bg); }
+.inputsuara .ringkas { border-color:var(--garis); box-shadow:0 2px 8px #0a2a5e10; }
+.petak { border-color:var(--garis); background:linear-gradient(#e6eefb,#f8faff); }
+.petak:hover { border-color:var(--biru2); box-shadow:0 4px 14px #0a2a5e1f; }
+.petak .besar { color:var(--biru); }
+.petak .bar { background:#dbe6f5; }
+.petak .bar i { background:linear-gradient(90deg,var(--hijau),var(--teal2)); }

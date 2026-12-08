@@ -204,7 +204,7 @@ async function muatPublik() {
     document.querySelector('#jamUpdate').textContent = new Date()
       .toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Makassar' }) + ' WITA';
     document.querySelector('#live').classList.remove('putus');
-    waktu.textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID');
+    waktu.textContent = 'Diperbarui ' + new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Makassar' });
   } catch (err) {
     document.querySelector('#live').classList.add('putus');
     if (D) waktu.textContent = 'Gagal memperbarui, mencoba lagi...';
