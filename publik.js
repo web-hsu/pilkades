@@ -23,14 +23,14 @@ function tampilRingkasan() {
   const t = document.createElement('template');
   t.innerHTML = semua.map((x) => kartuDesa(x, true)).join('');
   const calon = t.content.querySelectorAll('.calon').length;
-  const masuk = semua.filter((x) => x.masuk).length;
+  const masuk = semua.filter((x) => x.lengkap).length; // desa selesai: semua TPS masuk / data langsung
   const persenDesa = (semua.length ? (masuk / semua.length) * 100 : 0)
     .toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   document.querySelector('#ringkasan').innerHTML = [
     ['kecamatan', 'Kecamatan', angkaID(kecPeserta().length)],
     ['desa', 'Desa Pilkades', angkaID(semua.length)],
     ['calon', 'Calon Kades', angkaID(calon)],
-    ['suara', 'Desa Masuk', persenDesa + '%']
+    ['suara', 'Desa Selesai', persenDesa + '%']
   ].map(([ikon, label, nilai]) =>
     `<div class="stat"><div class="bulat">${IKON[ikon]}</div><div><span>${label}</span><b>${nilai}</b></div></div>`
   ).join('');
@@ -119,20 +119,21 @@ addEventListener('resize', () => {
 let tayang = -JEDA_TRANSISI, sebelumnya = 0, disentuh = false, bergeser = false;
 const kurangiGerak = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Kelompok lama keluar ke kiri, kelompok baru masuk dari kanan
-function geser(ganti) {
+// Pergantian tampilan (kelompok desa maupun kecamatan) memakai gerakan yang sama:
+// tampilan lama keluar ke kiri, tampilan baru masuk dari kanan.
+// Pada pergantian kecamatan, judul ikut bergeser bersama kartu desa.
+function geser(ganti, denganJudul) {
   if (kurangiGerak || !isi.animate) { ganti(); tayang = 0; return; }
   bergeser = true;
-  const keluar = isi.animate(
-    [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-100vw)', opacity: 0 }],
-    { duration: LAMA_GESER, easing: 'ease-in', fill: 'forwards' });
-  keluar.onfinish = () => {
+  const target = denganJudul ? [judul, isi] : [isi];
+  const KELUAR = [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-100vw)', opacity: 0 }];
+  const MASUK = [{ transform: 'translateX(100vw)', opacity: 0 }, { transform: 'none', opacity: 1 }];
+  const keluar = target.map((el) => el.animate(KELUAR, { duration: LAMA_GESER, easing: 'ease-in', fill: 'forwards' }));
+  keluar[0].onfinish = () => {
     ganti();
-    keluar.cancel();
-    const masuk = isi.animate(
-      [{ transform: 'translateX(100vw)', opacity: 0 }, { transform: 'none', opacity: 1 }],
-      { duration: LAMA_GESER, easing: 'ease-out' });
-    masuk.onfinish = () => { bergeser = false; tayang = 0; };
+    keluar.forEach((a) => a.cancel());
+    const masuk = target.map((el) => el.animate(MASUK, { duration: LAMA_GESER, easing: 'ease-out' }));
+    masuk[0].onfinish = () => { bergeser = false; tayang = 0; };
   };
 }
 
@@ -143,10 +144,11 @@ function berikutnya() {
     geser(() => { halaman++; tampilKecamatan(); });
   } else if (daftar.length > 1) {
     const i = daftar.findIndex((k) => k.id === kecAktif);
-    kecAktif = daftar[(i + 1) % daftar.length].id;
-    halaman = 0;
-    tampilKecamatan(); // animasi pergantian kecamatan ditangani transisi.js
-    tayang = -JEDA_TRANSISI;
+    geser(() => {
+      kecAktif = daftar[(i + 1) % daftar.length].id;
+      halaman = 0;
+      tampilKecamatan();
+    }, true);
   } else if (halaman > 0) {
     geser(() => { halaman = 0; tampilKecamatan(); });
   } else {
