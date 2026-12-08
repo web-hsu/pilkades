@@ -98,7 +98,8 @@ function sesuaikanSkala() {
   grid.style.transform = grid.style.width = grid.style.marginBottom = '';
   const kartu = grid.querySelector(':scope > .kartu');
   if (!kartu || !isi.clientHeight) return;
-  const tersedia = isi.clientHeight - 12;
+  const cs = getComputedStyle(isi);
+  const tersedia = isi.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   let s = 1;
   while (s > SKALA_MIN && (grid.offsetHeight * s > tersedia || kartu.offsetWidth < LEBAR_KARTU_MIN)) {
     s = Math.max(SKALA_MIN, Math.floor((s - 0.025) * 1000) / 1000);

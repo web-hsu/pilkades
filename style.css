@@ -482,3 +482,16 @@ body.inputsuara { background:var(--bg); }
 .petak .besar { color:var(--biru); }
 .petak .bar { background:#dbe6f5; }
 .petak .bar i { background:linear-gradient(90deg,var(--hijau),var(--teal2)); }
+
+/* v30: jarak seragam antar bagian (header, ringkasan, kecamatan, kartu desa, teks berjalan) */
+body.publik { --jarak:clamp(6px,1.3vh,12px); --sisi:clamp(8px,1.2vw,16px); }
+.publik #ringkasan { padding:var(--jarak) var(--sisi) 0; gap:var(--sisi); }
+.publik #judul { padding:var(--jarak) var(--sisi) 0; }
+.publik main#isi { padding:var(--jarak) var(--sisi); padding-bottom:var(--jarak); }
+.publik main .grid { gap:var(--sisi); margin-bottom:0; }
+.publik .logos.logo-kiri { margin-right:clamp(0px,.5vw,8px); }
+@media (max-width:600px) {
+  .publik #ringkasan { padding:var(--jarak) var(--sisi) 0; gap:var(--sisi); }
+  .publik #judul { padding:var(--jarak) var(--sisi) 0; }
+  .publik main#isi { padding-left:var(--sisi); padding-right:var(--sisi); }
+}
