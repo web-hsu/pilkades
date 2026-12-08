@@ -41,7 +41,36 @@ function tampilKecamatan() {
   judul.innerHTML = `<div class="judul-kec"><h2>Kecamatan ${esc(k.nama)}</h2></div>`;
   isi.innerHTML = `
     <div class="grid">${D.desa.filter((d) => d.kecId === k.id).map((d) => kartuDesa(dataDesa(d), true)).join('')}</div>`;
+  sesuaikanSkala();
 }
+
+// Kartu desa tertinggi harus muat utuh dalam satu layar, supaya saat guliran berhenti di bawah
+// (sebelum pindah kecamatan) tidak ada nama desa atau calon yang terpotong.
+// Bila perlu seluruh daftar diperkecil (skala), jumlah kolom otomatis bertambah.
+const SKALA_MIN = 0.5;
+function sesuaikanSkala() {
+  const grid = isi.querySelector('.grid');
+  if (!grid) return;
+  grid.style.transform = grid.style.width = grid.style.marginBottom = '';
+  const kartu = grid.querySelectorAll(':scope > .kartu');
+  if (!kartu.length || !isi.clientHeight) return;
+  const tersedia = isi.clientHeight - 12;
+  const tertinggi = () => Math.max(...Array.from(kartu, (k) => k.offsetHeight));
+  let s = 1;
+  while (s > SKALA_MIN && tertinggi() * s > tersedia) {
+    s = Math.max(SKALA_MIN, Math.floor((s - 0.025) * 1000) / 1000);
+    grid.style.width = (100 / s) + '%';
+  }
+  if (s >= 1) return;
+  grid.style.transformOrigin = '0 0';
+  grid.style.transform = `scale(${s})`;
+  grid.style.marginBottom = (14 - grid.offsetHeight * (1 - s)) + 'px';
+}
+let ukuranLama = innerHeight + 'x' + innerWidth;
+addEventListener('resize', () => {
+  const u = innerHeight + 'x' + innerWidth;
+  if (u !== ukuranLama) { ukuranLama = u; sesuaikanSkala(); }
+});
 
 const KECEPATAN = 55;     // piksel per detik; naikkan agar lebih cepat
 const JEDA_AWAL = 3;      // detik diam di bagian atas
