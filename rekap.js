@@ -6,27 +6,97 @@ const jumlah = (arr) => arr.reduce((a, b) => a + Number(b), 0);
 const persen = (a, b) => (b ? (a / b) * 100 : 0).toFixed(1);
 
 const angkaID = (n) => Number(n).toLocaleString('id-ID');
-const FOTO = {};   // foto disimpan di memori, hanya diunduh bila baru/berubah
+const FOTO = {};   // foto di memori + IndexedDB, hanya diunduh bila baru/berubah
 
-async function muatFoto() {
-  const perlu = D.calon.filter((c) => c.fotoV && FOTO[c.id]?.v !== c.fotoV);
-  for (let i = 0; i < perlu.length; i += 40) {
-    const bagian = perlu.slice(i, i + 40);
-    const res = await fetch(API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ aksi: 'foto', data: { ids: bagian.map((c) => c.id) } })
+// ---- Cache foto permanen di IndexedDB ----
+const idb = new Promise((ok) => {
+  try {
+    const r = indexedDB.open('foto-calon', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('f');
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ok(null);
+  } catch { ok(null); }
+});
+
+async function idbSemuaFoto() {
+  const db = await idb;
+  if (!db) return {};
+  return new Promise((ok) => {
+    const out = {};
+    try {
+      const q = db.transaction('f').objectStore('f').openCursor();
+      q.onsuccess = () => {
+        const c = q.result;
+        if (c) { out[c.key] = c.value; c.continue(); } else ok(out);
+      };
+      q.onerror = () => ok(out);
+    } catch { ok(out); }
+  });
+}
+
+async function idbSimpan(id, nilai) {
+  const db = await idb;
+  if (!db) return;
+  try { db.transaction('f', 'readwrite').objectStore('f').put(nilai, id); } catch {}
+}
+
+let cacheFotoDimuat, fotoJalan = false, fotoUlang = false;
+
+// saatMuat(ids): dipanggil setiap ada foto baru yang siap ditampilkan
+// utama(calon): true bila foto calon itu perlu didahulukan
+async function muatFoto(saatMuat, utama) {
+  if (fotoJalan) { fotoUlang = true; return; }
+  fotoJalan = true;
+  try {
+    do { fotoUlang = false; await muatFotoSekali(saatMuat, utama); } while (fotoUlang);
+  } finally { fotoJalan = false; }
+}
+
+async function muatFotoSekali(saatMuat, utama) {
+  if (!cacheFotoDimuat) {
+    cacheFotoDimuat = idbSemuaFoto().then((h) => {
+      const ids = [];
+      for (const id in h) if (!FOTO[id]) { FOTO[id] = h[id]; ids.push(id); }
+      if (ids.length && saatMuat) saatMuat(ids);
     });
-    const j = await res.json();
-    if (!j.ok) return;
-    bagian.forEach((c) => { if (j.data[c.id]) FOTO[c.id] = { v: c.fotoV, src: j.data[c.id] }; });
   }
+  await cacheFotoDimuat;
+
+  const perlu = D.calon.filter((c) => c.fotoV && FOTO[c.id]?.v !== c.fotoV);
+  if (utama) perlu.sort((a, b) => Number(!!utama(b)) - Number(!!utama(a)));
+  const antrean = [];
+  for (let i = 0; i < perlu.length; i += 15) antrean.push(perlu.slice(i, i + 15));
+
+  const kerja = async () => {
+    while (antrean.length) {
+      const bagian = antrean.shift();
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ aksi: 'foto', data: { ids: bagian.map((c) => c.id) } })
+        });
+        const j = await res.json();
+        if (!j.ok) continue;
+        const ids = [];
+        bagian.forEach((c) => {
+          if (j.data[c.id]) {
+            FOTO[c.id] = { v: c.fotoV, src: j.data[c.id] };
+            idbSimpan(c.id, FOTO[c.id]);
+            ids.push(c.id);
+          }
+        });
+        if (ids.length && saatMuat) saatMuat(ids);
+      } catch {}
+    }
+  };
+  await Promise.all([kerja(), kerja(), kerja()]);
 }
 
 function htmlFoto(c) {
-  if (FOTO[c.id]) return `<img class="foto" src="${esc(FOTO[c.id].src)}" alt="Foto ${esc(c.nama)}">`;
+  if (FOTO[c.id]) return `<img class="foto" data-fid="${esc(c.id)}" src="${esc(FOTO[c.id].src)}" alt="Foto ${esc(c.nama)}">`;
   const inisial = String(c.nama).split(/\s+/).slice(-2).map((k) => k[0]).join('').toUpperCase();
-  return `<span class="foto">${esc(inisial)}</span>`;
+  return `<span class="foto" data-fid="${esc(c.id)}">${esc(inisial)}</span>`;
 }
 
 function dataDesa(d) {
