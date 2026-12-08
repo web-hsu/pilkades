@@ -154,27 +154,40 @@ body:not(.masuk) .badan main { margin:0 auto; }
 .publik::-webkit-scrollbar, .publik main::-webkit-scrollbar { display:none; width:0; height:0; }
 .publik { overflow-x:hidden; }
 
-/* Papan panel: semua kecamatan terlihat tanpa scroll */
-.inputsuara main.lebar { max-width:1600px; }
-.inputsuara .ringkas { display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; padding:12px 16px; margin-bottom:12px; background:var(--kartu); border:1px solid var(--garis); border-radius:12px; font-size:18px; }
+/* Papan panel: kartu bergaya statistik, semua kecamatan terlihat tanpa terpotong */
+body.inputsuara { background:#eef1f9; }
+.inputsuara main.lebar, .inputsuara main:has(.papan) { max-width:1600px; }
+.inputsuara .ringkas { display:flex; justify-content:space-between; align-items:baseline; gap:4px 12px; flex-wrap:wrap; padding:12px 18px; margin-bottom:12px; background:var(--kartu); border:1px solid #e1e7f5; border-radius:16px; font-size:18px; }
 .inputsuara .ringkas small { color:var(--redup); font-size:13px; }
-.papan { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:12px; }
+.papan { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+@media (min-width:700px) { .papan { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (min-width:1100px) { .papan { grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px; } }
 .papan.desa { grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr)); }
 .papan .pilih { margin:0; }
-.petak { position:relative; display:flex; flex-direction:column; gap:2px; padding:14px 14px 20px; text-align:left; color:#17211d; background:var(--kartu); border:1px solid var(--garis); border-left:6px solid var(--garis); border-radius:12px; }
-.petak.sebagian { border-left-color:#e6c866; background:#fffaf0; }
-.petak.penuh { border-left-color:#8cbf4f; background:#f2faea; }
-.petak .nama { font-weight:700; font-size:clamp(14px,1.3vw,18px); }
-.petak .besar { font-size:clamp(28px,3vw,42px); font-weight:800; line-height:1.1; color:var(--utama); }
-.petak .besar small { font-size:.5em; font-weight:600; color:var(--redup); }
-.petak .ket { font-size:12px; color:var(--redup); }
-.petak .bar { position:absolute; left:14px; right:14px; bottom:8px; height:5px; margin:0; }
-@media (min-width:900px) { .inputsuara main.lebar .papan:not(.desa) { grid-template-columns:repeat(5,1fr); } }
+
+.petak { position:relative; display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto 1fr; column-gap:12px; align-content:start; min-width:0; margin:0; padding:18px 16px 24px; text-align:left; color:#0f172a; background:linear-gradient(#e9f0ff,#f8faff); border:1px solid #e1e7f5; border-radius:20px; }
+.petak:hover { border-color:#9fb4e8; box-shadow:0 4px 14px #1e3a8a1a; }
+.petak::before { content:""; grid-column:1; grid-row:1 / span 3; width:48px; height:48px; border-radius:14px; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d7fc4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 11h14l2 5v4H3v-4zM3 16h18M8 11V4h8v7M10 7l1.5 1.5L14 6'/%3E%3C/svg%3E") center / 26px no-repeat; }
+.petak > .nama, .petak > .besar, .petak > .ket { grid-column:2; min-width:0; }
+.petak .nama { font-size:13px; font-weight:700; line-height:1.35; min-height:2.7em; text-transform:uppercase; letter-spacing:.03em; color:#5b6472; overflow-wrap:anywhere; }
+.petak .besar { font-size:clamp(28px,2.6vw,40px); font-weight:800; line-height:1.15; white-space:nowrap; }
+.petak .besar small { font-size:.48em; font-weight:600; color:#5b6472; }
+.petak .ket { font-size:13px; font-weight:400; line-height:1.4; color:#5b6472; }
+.petak .bar { position:absolute; left:16px; right:16px; bottom:10px; height:5px; margin:0; background:#dbe3f5; }
+.petak.sebagian { background:linear-gradient(#fff4d6,#fffcf3); border-color:#f0dca0; }
+.petak.penuh { background:linear-gradient(#e4f6d6,#f8fdf4); border-color:#bfe0a4; }
+
+/* Di HP: ikon disembunyikan agar 10 kecamatan muat dalam satu layar */
 @media (max-width:600px) {
-  .papan { gap:8px; }
-  .petak { padding:9px 10px 16px; }
-  .petak .ket { display:none; }
-  .petak .besar { font-size:26px; }
-  .inputsuara .ringkas { font-size:16px; padding:10px 14px; margin-bottom:8px; }
+  .inputsuara main { padding:10px; }
+  .inputsuara .ringkas { font-size:15px; padding:9px 12px; margin-bottom:8px; }
   .inputsuara .ringkas small { display:none; }
+  .papan { gap:8px; }
+  .petak { grid-template-columns:minmax(0,1fr); padding:10px 12px 18px; border-radius:14px; }
+  .petak::before { display:none; }
+  .petak > .nama, .petak > .besar, .petak > .ket { grid-column:1; }
+  .petak .nama { font-size:12px; min-height:0; }
+  .petak .besar { font-size:26px; }
+  .petak .ket { display:none; }
+  .petak .bar { left:12px; right:12px; bottom:7px; height:4px; }
 }
