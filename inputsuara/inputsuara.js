@@ -45,6 +45,7 @@ const desaKec = (kid) => D.desa.filter((d) => d.kecId === kid);
 function render() {
   $('#keluar').hidden = !D;
   window.scrollTo(0, 0);
+  $('#isi').className = D && layar.nama !== 'form' ? 'lebar' : '';
   if (!D) return renderLogin();
   if (layar.nama === 'desa') return renderDesa();
   if (layar.nama === 'form') return renderForm();
@@ -65,16 +66,17 @@ function renderBeranda() {
   const semua = D.desa.filter((d) => kec.some((k) => k.id === d.kecId));
   const sudah = semua.filter((d) => suaraDesa(d.id)).length;
   $('#isi').innerHTML = `
-    <div class="kartu ringkas"><b>${sudah} dari ${semua.length}</b> desa sudah diinput</div>
-    <p class="redup">Pilih kecamatan untuk mengisi hasil suara.</p>
-    ${kec.map((k) => {
+    <div class="ringkas"><span><b>${sudah} dari ${semua.length}</b> desa sudah diinput</span><small>Pilih kecamatan untuk mengisi hasil suara</small></div>
+    <div class="papan">${kec.map((k) => {
       const desa = desaKec(k.id), n = desa.filter((d) => suaraDesa(d.id)).length;
-      return `<button class="pilih" data-kec="${esc(k.id)}">
-        <span><b>${esc(k.nama)}</b><small>${n} dari ${desa.length} desa sudah diinput</small></span>
-        <span class="panah">&rsaquo;</span>
+      const status = n === desa.length ? 'penuh' : n ? 'sebagian' : 'kosong';
+      return `<button class="petak ${status}" data-kec="${esc(k.id)}">
+        <span class="nama">${esc(k.nama)}</span>
+        <span class="besar">${n}<small> / ${desa.length}</small></span>
+        <span class="ket">desa sudah diinput</span>
         <i class="bar"><i style="width:${(n / desa.length) * 100}%"></i></i>
       </button>`;
-    }).join('') || '<div class="kartu">Belum ada data kecamatan.</div>'}`;
+    }).join('') || '<div class="kartu">Belum ada data kecamatan.</div>'}</div>`;
 }
 
 function renderDesa() {
@@ -83,13 +85,13 @@ function renderDesa() {
     <button class="kecil ghost kembali" data-beranda>&lsaquo; Semua kecamatan</button>
     <h2>Kecamatan ${esc(k.nama)}</h2>
     <p class="redup">Pilih desa.</p>
-    ${desaKec(k.id).map((d) => {
+    <div class="papan desa">${desaKec(k.id).map((d) => {
       const ada = suaraDesa(d.id);
       return `<button class="pilih" data-desa="${esc(d.id)}">
         <span><b>${esc(d.nama)}${d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</b></span>
         <span class="lencana ${ada ? 'ok' : 'belum'}">${ada ? 'Sudah diinput' : 'Belum diinput'}</span>
       </button>`;
-    }).join('')}`;
+    }).join('')}</div>`;
 }
 
 function renderForm() {
