@@ -226,3 +226,10 @@ body.inputsuara { background:#eef1f9; }
 #jalan #berita { display:inline; padding:0; animation:none; }
 #waktu { display:inline; font-weight:700; color:#ffd966; }
 #waktu:not(:empty)::after { content:"   •   "; font-weight:400; color:#fff; }
+
+/* Kartu desa (dashboard publik): "DESA Nama" satu baris, status pindah ke kanan bawah */
+.publik .grid .kartu { display:flex; flex-direction:column; }
+.publik .grid .kartu .wilayah { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 8px; min-width:0; }
+.publik .grid .kartu .wilayah span { display:inline; flex-shrink:0; }
+.publik .grid .kartu .wilayah h3 { display:block; min-width:0; overflow-wrap:anywhere; }
+.publik .grid .kartu .status { order:99; float:none; align-self:flex-end; margin-top:12px; }
