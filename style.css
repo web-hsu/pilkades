@@ -358,3 +358,85 @@ body.publik { --biru:#06245c; --hijau:#07513a; --emas:#ffcc1f; background:#f1f6f
 .publik main .grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
 @media (max-width:700px) { .publik main .grid { grid-template-columns:minmax(0,1fr); } }
 .judul-kec .urutan { margin-left:auto; font-size:clamp(12px,1.3vw,20px); font-weight:700; color:#ffcc1f; }
+
+/* ===== v26: palet seimbang (biru navy → teal → emas), header ringkas, ticker senada ===== */
+body.publik {
+  --biru:#0a2a5e;
+  --biru2:#0e4a9a;
+  --hijau:#0c7a69;
+  --teal2:#12957a;
+  --emas:#ffcc1f;
+  background:#eef4fa;
+}
+
+/* Header: lebih pendek, gradasi navy → biru, garis emas tipis */
+.publik header {
+  padding:6px clamp(12px,2.5vw,36px) 8px;
+  gap:clamp(8px,1.2vw,18px);
+  background:
+    linear-gradient(115deg,transparent 60%,#ffffff14 60.2% 64%,transparent 64.2%),
+    linear-gradient(100deg,#07204d,var(--biru) 45%,var(--biru2));
+}
+.publik header::after { height:3px; background:linear-gradient(90deg,#c98f12,#ffe27a,#c98f12); }
+.publik .judul-tengah { gap:0; }
+.publik .judul-tengah .t1 { font-size:clamp(12px,2.6vw,30px); line-height:1.15; }
+.publik .judul-tengah .t2 { font-size:clamp(10px,1.8vw,20px); line-height:1.15; }
+.publik .logos .logo { height:clamp(26px,4.5vw,52px); }
+.live { padding:3px 10px; border-radius:10px; line-height:1.2; border-color:#ffffff80; background:#07204d99; }
+.live b { font-size:12px; gap:5px; }
+.live i { width:9px; height:9px; }
+.live span { font-size:10px; }
+.live strong { font-size:14px; }
+@media (min-width:900px) {
+  .publik header { padding-top:min(.7vh,7px); padding-bottom:min(1vh,9px); }
+  .publik .judul-tengah .t1 { font-size:min(2.3vw,3.9vh,32px); }
+  .publik .judul-tengah .t2 { font-size:min(1.6vw,2.7vh,22px); }
+  .publik .logos .logo { height:min(6.2vh,54px); }
+}
+@media (max-width:600px) {
+  .publik header { gap:6px; padding:6px 8px 8px; }
+  .publik .judul-tengah .t1 { font-size:3.4vw; }
+  .publik .judul-tengah .t2 { font-size:3vw; }
+  .publik .logos .logo { height:clamp(22px,6.5vw,34px); }
+  .live { padding:3px 6px; }
+}
+
+/* Kotak ringkasan: ikon bergradasi senada header */
+.stat { border-color:#d6e2f2; border-bottom-color:var(--emas); box-shadow:0 2px 8px #0a2a5e14; }
+.stat .bulat { background:linear-gradient(135deg,var(--biru2),var(--teal2)); }
+.stat span { color:var(--hijau); }
+.stat b { color:var(--biru); }
+
+/* Kecamatan: pil gradasi biru → teal, menyambung ke warna kepala kartu desa */
+.publik #judul .judul-kec {
+  background:linear-gradient(90deg,var(--biru2),var(--hijau) 70%,var(--teal2));
+  box-shadow:0 3px 10px #0a2a5e22;
+}
+.judul-kec .urutan { color:var(--emas); }
+
+/* Desa: kepala teal seragam, badan putih, tepi lembut */
+.publik .grid .kartu { border-color:#cfdeee; box-shadow:0 2px 8px #0a2a5e14; background:#fff; }
+.publik .grid .kartu > .wilayah,
+.publik .grid .kartu > .status { background-color:var(--hijau); }
+.publik .grid .nomor { background:#e3edf8; color:var(--biru); }
+.publik .grid .bar i { background:linear-gradient(90deg,var(--hijau),var(--teal2)); }
+
+/* Teks berjalan: navy-teal gelap senada, label emas */
+.publik .ticker { background:linear-gradient(90deg,#07204d,#0a3d6b 60%,#0b5a6e); color:#fff; border-top:2px solid var(--emas); }
+.publik .ticker .cap { background:var(--emas); color:var(--biru); letter-spacing:.04em; }
+#waktu { color:var(--emas); }
+#waktu:not(:empty)::after { color:#ffffffb0; }
+
+/* Footer senada */
+.publik footer { background:#e3edf8; color:#3d5170; }
+
+/* v27: label desa satu baris, "Desa" tidak kapital, tanpa ikon gedung */
+.publik .grid .kartu > .wilayah,
+.publik .grid .kartu > .wilayah { background-image:none; padding-left:14px; }
+.publik .grid .kartu .wilayah { flex-wrap:nowrap; align-items:baseline; gap:0 6px; overflow:hidden; }
+.publik .grid .kartu .wilayah span { text-transform:lowercase; white-space:nowrap; }
+.publik .grid .kartu .wilayah span::first-letter { text-transform:uppercase; }
+.publik .grid .kartu .wilayah h3 { flex:1 1 auto; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal; }
+@media (max-width:600px) {
+  .publik .grid .kartu > .wilayah { background-image:none; padding-left:10px; }
+}
