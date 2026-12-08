@@ -201,3 +201,11 @@ body.inputsuara { background:#eef1f9; }
   .publik .logos { gap:6px; }
   .publik .logos .logo { height:clamp(30px,9.6vw,50px); }
 }
+
+/* Menu Calon Kades */
+.baris-calon { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--garis); }
+.baris-calon .foto { width:72px; height:90px; }
+.baris-calon .isian { flex:1; min-width:180px; display:grid; grid-template-columns:90px minmax(0,1fr); gap:8px; }
+.baris-calon .isian label { margin:0; }
+.baris-calon .aksi { flex-wrap:wrap; align-items:center; }
+.baris-calon input[readonly] { background:var(--bg); }

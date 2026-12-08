@@ -37,6 +37,12 @@ async function muat() {
   await muatFoto();
   // jangan gambar ulang form yang sedang diisi
   if (D && tabAktif === 'rekap') render();
+  else if (D && tabAktif === 'calon') {
+    document.querySelectorAll('[data-thumb]').forEach((el) => {
+      const c = D.calon.find((x) => x.id === el.dataset.thumb);
+      if (c) el.innerHTML = htmlFoto(c);
+    });
+  }
 }
 
 function keluar() {
@@ -59,7 +65,7 @@ function render() {
   $('#siapa').textContent = `${NAMA_ROLE[u.role]} · ${u.nama}`;
 
   const tabs = [['rekap', 'Rekap Suara']].concat({
-    super: [['kec', 'Kecamatan']],
+    super: [['kec', 'Kecamatan'], ['calon', 'Calon Kades']],
     kec: [['desa', 'Desa'], ['calon', 'Calon Kades']],
     desa: [['petugas', 'Petugas & TPS'], ['input', 'Input Suara']],
     petugas: [['input', 'Input Suara']]
@@ -109,18 +115,50 @@ function renderDesa() {
       baris(d.nama, `ID Login: <b>${d.id}</b>`, d.id, 'hapusDesa')));
 }
 
+let kecPilih = '', desaPilih = '';
+
 function renderCalon() {
-  const opsi = D.desa.map((d) => `<option value="${d.id}">${esc(d.nama)}</option>`).join('');
-  $('#isi').innerHTML =
-    form('tambahCalon', 'Tambah Calon Kepala Desa', `
-      <label>Desa<select name="desaId" required>${opsi}</select></label>
-      <label>Nomor urut<input name="noUrut" type="number" min="1" required></label>
+  const kec = D.kecamatan.filter((k) => D.desa.some((d) => d.kecId === k.id));
+  if (!kec.length) {
+    $('#isi').innerHTML = '<div class="kartu">Belum ada desa. Desa ditambahkan oleh Admin Kecamatan.</div>';
+    return;
+  }
+  if (!kec.some((k) => k.id === kecPilih)) kecPilih = kec[0].id;
+  const desa = D.desa.filter((d) => d.kecId === kecPilih);
+  if (!desa.some((d) => d.id === desaPilih)) desaPilih = desa[0].id;
+  const opsi = (rows, pilih) => rows.map((r) =>
+    `<option value="${r.id}" ${r.id === pilih ? 'selected' : ''}>${esc(r.nama)}</option>`).join('');
+  const calon = calonDesa(desaPilih);
+  const kunci = D.suara.some((s) => s.desaId === desaPilih);
+  const noBaru = Math.max(0, ...calon.map((c) => Number(c.noUrut))) + 1;
+
+  $('#isi').innerHTML = `
+    <div class="kartu">
+      ${D.user.role === 'super' ? `<label>Kecamatan<select id="pilihKec">${opsi(kec, kecPilih)}</select></label>` : ''}
+      <label>Desa<select id="pilihDesa">${opsi(desa, desaPilih)}</select></label>
+      ${kunci ? '<p class="redup">Suara desa ini sudah masuk: calon tidak bisa ditambah atau dihapus. Nama dan foto masih bisa diperbaiki.</p>' : ''}
+    </div>
+    <div class="kartu"><h3>Daftar Calon (${calon.length})</h3>
+      ${calon.map((c) => `
+        <form class="baris-calon" data-form="ubahCalon">
+          <input type="hidden" name="id" value="${c.id}">
+          <span data-thumb="${c.id}">${htmlFoto(c)}</span>
+          <div class="isian">
+            <label>No. urut<input name="noUrut" type="number" min="1" required value="${esc(c.noUrut)}" ${kunci ? 'readonly' : ''}></label>
+            <label>Nama calon<input name="nama" required value="${esc(c.nama)}"></label>
+          </div>
+          <div class="aksi">
+            <button class="kecil">Simpan</button>
+            <label class="unggah">${c.fotoV ? 'Ganti foto' : 'Unggah foto'}<input type="file" accept="image/*" data-foto="${c.id}" hidden></label>
+            ${kunci ? '' : `<button type="button" class="kecil bahaya" data-hapus="hapusCalon" data-id="${c.id}">Hapus</button>`}
+          </div>
+        </form>`).join('') || '<p class="redup">Belum ada calon.</p>'}
+    </div>` +
+    (kunci ? '' : form('tambahCalon', 'Tambah Calon Kepala Desa', `
+      <input type="hidden" name="desaId" value="${desaPilih}">
+      <label>Nomor urut<input name="noUrut" type="number" min="1" required value="${noBaru}"></label>
       <label>Nama calon<input name="nama" required></label>
-      <label>Foto calon (opsional)<input name="foto" type="file" accept="image/*"></label>`) +
-    D.desa.map((d) => daftar(esc(d.nama), calonDesa(d.id).map((c) =>
-      `<div class="baris"><b>${esc(c.noUrut)}. ${esc(c.nama)}</b><div class="aksi">
-        <label class="unggah">${c.fotoV ? 'Ganti foto' : 'Unggah foto'}<input type="file" accept="image/*" data-foto="${c.id}" hidden></label>
-        <button class="kecil bahaya" data-hapus="hapusCalon" data-id="${c.id}">Hapus</button></div></div>`))).join('');
+      <label>Foto calon (opsional)<input name="foto" type="file" accept="image/*"></label>`));
 }
 
 function renderPetugas() {
@@ -192,6 +230,8 @@ async function kecilkan(file) {
 document.addEventListener('change', async (e) => {
   const el = e.target;
   if (el.id === 'pilihTps') { tpsPilih = el.value; renderInput(); return; }
+  if (el.id === 'pilihKec') { kecPilih = el.value; renderCalon(); return; }
+  if (el.id === 'pilihDesa') { desaPilih = el.value; renderCalon(); return; }
   if (!el.dataset.foto || !el.files[0]) return;
   try {
     pesan('Mengunggah foto...');
