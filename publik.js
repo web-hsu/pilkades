@@ -37,7 +37,7 @@ function tampilKecamatan() {
   const i = Math.max(0, daftar.findIndex((k) => k.id === kecAktif));
   const k = daftar[i];
   kecAktif = k.id;
-  judul.innerHTML = `<div class="judul-kec"><h2>Kecamatan ${esc(k.nama)}</h2><span>${i + 1} / ${daftar.length}</span></div>`;
+  judul.innerHTML = `<div class="judul-kec"><h2>Kecamatan ${esc(k.nama)}</h2></div>`;
   isi.innerHTML = `
     <div class="grid">${D.desa.filter((d) => d.kecId === k.id).map((d) => kartuDesa(dataDesa(d), true)).join('')}</div>`;
 }
