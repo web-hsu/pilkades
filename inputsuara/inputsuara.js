@@ -6,6 +6,8 @@ let token = sessionStorage.getItem('tokenInput');
 let D = null;
 let layar = { nama: 'beranda' };   // beranda | desa (daftar desa sebuah kecamatan) | form (semua TPS desa)
 let timer;
+const sedangEdit = new Set();   // nomor TPS (desa yang sedang dibuka) yang dibuka untuk diedit
+const ang = (x) => Number(x).toLocaleString('id-ID');
 
 function pesan(teks, salah) {
   const el = $('#pesan');
@@ -49,6 +51,7 @@ const desaKec = (kid) => D.desa.filter((d) => d.kecId === kid);
 
 function render() {
   $('#keluar').hidden = !D;
+  if (layar.nama !== 'form') sedangEdit.clear();
   window.scrollTo(0, 0);
   const dF = D && layar.nama === 'form' && D.desa.find((x) => x.id === layar.desa);
   $('#isi').className = D && (layar.nama !== 'form' || (dF && jmlTps(dF) > 1)) ? 'lebar' : '';
@@ -118,16 +121,43 @@ function renderDesa() {
 const angkaInput = (nama, label, val) =>
   `<label>${label}<input name="${esc(nama)}" type="number" inputmode="numeric" min="0" step="1" required value="${val ?? ''}"></label>`;
 
-// Satu kolom isian untuk satu TPS, lengkap dengan tombol simpan sendiri
+// Satu TPS: bila sudah ada suara tampil sebagai angka (tombol Edit Data), bila belum / sedang diedit tampil sebagai kolom isian
 function formTps(d, calon, n, banyak) {
   const lama = suaraTps(d, n);
+  const judul = banyak
+    ? `<h3>TPS ${n}${lama ? ' <span class="lencana ok">Sudah diinput</span>' : ''}</h3>`
+    : (lama ? '<p><span class="lencana ok">Sudah diinput</span></p>' : '');
+  const waktu = lama ? `<p class="redup">Diinput ${esc(new Date(lama.waktu).toLocaleString('id-ID'))}</p>` : '';
+  const sufiks = banyak ? ' TPS ' + n : '';
+
+  if (lama && !sedangEdit.has(n)) {
+    const sah = jumlah(calon.map((c) => lama.suara[c.id] || 0));
+    return `<section class="kartu hasil-tps" data-tps="${n}">
+      ${judul}${waktu}
+      <ul class="daftar-hasil">
+        ${calon.map((c) => `<li><span class="nomor">${esc(c.noUrut)}</span><span class="nm">${esc(c.nama)}</span><b>${ang(lama.suara[c.id] || 0)}</b></li>`).join('')}
+        <li class="sub"><span class="nm">Suara tidak sah</span><b>${ang(lama.tidakSah || 0)}</b></li>
+        <li class="total"><span class="nm">Total suara masuk</span><b>${ang(sah + Number(lama.tidakSah || 0))}</b></li>
+      </ul>
+      <button type="button" data-edit="${n}">Edit Data${sufiks}</button>
+    </section>`;
+  }
   return `<form class="kartu" data-form="simpan" data-tps="${n}">
-    ${banyak ? `<h3>TPS ${n}${lama ? ' <span class="lencana ok">Sudah diinput</span>' : ''}</h3>` : ''}
-    ${lama ? `<p class="redup">Sudah pernah diinput ${esc(new Date(lama.waktu).toLocaleString('id-ID'))}. Data akan diperbarui.</p>` : ''}
+    ${judul}${waktu}
+    ${lama ? '<p class="redup">Sedang mengedit. Angka lama akan diganti setelah disimpan.</p>' : ''}
     ${calon.map((c) => angkaInput(c.id, `<span class="nomor">${esc(c.noUrut)}</span> ${esc(c.nama)}`, lama?.suara[c.id])).join('')}
     ${angkaInput('tidakSah', 'Suara tidak sah', lama?.tidakSah)}
-    <button>${lama ? 'Perbarui' : 'Simpan'} Hasil Suara${banyak ? ' TPS ' + n : ''}</button>
+    <div class="aksi-form">
+      <button>${lama ? 'Perbarui' : 'Simpan'} Hasil Suara${sufiks}</button>
+      ${lama ? `<button type="button" class="ghost" data-batal="${n}">Batal</button>` : ''}
+    </div>
   </form>`;
+}
+
+// Kartu satu TPS dari data terbaru
+function kartuTps(d, n) {
+  const calon = D.calon.filter((c) => c.desaId === d.id).sort((a, b) => a.noUrut - b.noUrut);
+  return formTps(d, calon, n, jmlTps(d) > 1);
 }
 
 // Semua TPS desa langsung tampil berdampingan, tanpa memilih TPS lebih dulu
@@ -145,7 +175,7 @@ function renderForm() {
     ${kembali}
     <p class="redup">Kecamatan ${esc(k.nama)}</p>
     <h2>Desa ${esc(d.nama)}${d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</h2>
-    ${banyak ? `<p class="redup">${terisi(d)} dari ${jmlTps(d)} TPS sudah diinput. Isi dan simpan tiap TPS di kolomnya masing-masing.</p>` : ''}
+    ${banyak ? `<p class="redup" id="infoTps">${terisi(d)} dari ${jmlTps(d)} TPS sudah diinput. Isi dan simpan tiap TPS di kolomnya masing-masing.</p>` : ''}
     <div class="${banyak ? 'form-tps' : ''}">${Array.from({ length: jmlTps(d) }, (_, i) => formTps(d, calon, i + 1, banyak)).join('')}</div>`;
 }
 
@@ -168,16 +198,13 @@ document.addEventListener('submit', async (e) => {
       if (!confirm(`${banyak ? 'TPS ' + n + ': s' : 'S'}uara sah ${total}, tidak sah ${tidakSah}. Simpan?`)) { tombol.disabled = false; return; }
       await api('simpanSuaraDesa', { desaId: layar.desa, tps: n, suara, tidakSah });
       await muat();
+      sedangEdit.delete(n);
       const d2 = D.desa.find((x) => x.id === layar.desa);
       pesan(banyak ? `TPS ${n} desa ${d2.nama} berhasil disimpan` : 'Data berhasil disimpan');
-      if (selesai(d2)) { layar = { nama: 'beranda' }; render(); }
-      else {
-        // desa belum lengkap: hanya kolom TPS ini yang diperbarui, isian TPS lain tidak hilang
-        const calon = D.calon.filter((c) => c.desaId === d2.id).sort((a, b) => a.noUrut - b.noUrut);
-        f.outerHTML = formTps(d2, calon, n, banyak);
-        const info = document.querySelector('#isi > p.redup:nth-of-type(2)');
-        if (info) info.textContent = `${terisi(d2)} dari ${jmlTps(d2)} TPS sudah diinput. Isi dan simpan tiap TPS di kolomnya masing-masing.`;
-      }
+      // tetap di halaman: kolom TPS ini berubah menjadi angka hasil (tombol Edit Data), isian TPS lain tidak hilang
+      f.outerHTML = kartuTps(d2, n);
+      const info = document.querySelector('#infoTps');
+      if (info) info.textContent = `${terisi(d2)} dari ${jmlTps(d2)} TPS sudah diinput. Isi dan simpan tiap TPS di kolomnya masing-masing.`;
     }
   } catch (err) {
     pesan(err.message, true);
@@ -191,6 +218,13 @@ document.addEventListener('click', (e) => {
   if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
   else if ('beranda' in b.dataset) { layar = { nama: 'beranda' }; render(); }
   else if (b.dataset.kec) { layar = { nama: 'desa', kec: b.dataset.kec }; render(); }
+  else if (b.dataset.edit || b.dataset.batal) {   // buka / tutup mode edit satu TPS
+    const n = Number(b.dataset.edit || b.dataset.batal);
+    if (b.dataset.edit) sedangEdit.add(n); else sedangEdit.delete(n);
+    const d = D.desa.find((x) => x.id === layar.desa);
+    const el = document.querySelector(`#isi [data-tps="${n}"]`);
+    if (el && d) el.outerHTML = kartuTps(d, n);
+  }
   else if (b.dataset.desa) { layar = { nama: 'form', desa: b.dataset.desa }; render(); }
 });
 
