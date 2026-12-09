@@ -4,7 +4,7 @@ const jumlah = (a) => a.reduce((x, y) => x + Number(y), 0);
 
 let token = sessionStorage.getItem('tokenInput');
 let D = null;
-let layar = { nama: 'beranda' };   // beranda | desa (daftar desa sebuah kecamatan) | form
+let layar = { nama: 'beranda' };   // beranda | desa (daftar desa sebuah kecamatan) | tps (pilih TPS) | form
 let timer;
 
 function pesan(teks, salah) {
@@ -39,15 +39,21 @@ function keluar() {
   render();
 }
 
-const suaraDesa = (id) => D.suara.find((s) => s.desaId === id);
+const jmlTps = (d) => Math.max(1, Math.floor(Number(d.jmlTps)) || 1);
+const barisDesa = (d) => D.suara.filter((s) => s.desaId === d.id);
+// hasil satu TPS (data lama tanpa nomor TPS dianggap TPS 1)
+const suaraTps = (d, n) => barisDesa(d).find((s) => (Number(s.tps) || 1) === n);
+const terisi = (d) => Math.min(jmlTps(d), barisDesa(d).length);
+const selesai = (d) => terisi(d) >= jmlTps(d);
 const desaKec = (kid) => D.desa.filter((d) => d.kecId === kid);
 
 function render() {
   $('#keluar').hidden = !D;
   window.scrollTo(0, 0);
-  $('#isi').className = D && layar.nama !== 'form' ? 'lebar' : '';
+  $('#isi').className = D && layar.nama !== 'form' && layar.nama !== 'tps' ? 'lebar' : '';
   if (!D) return renderLogin();
   if (layar.nama === 'desa') return renderDesa();
+  if (layar.nama === 'tps') return renderTps();
   if (layar.nama === 'form') return renderForm();
   renderBeranda();
 }
@@ -70,13 +76,15 @@ const IKON = {
 function renderBeranda() {
   const kec = D.kecamatan.filter((k) => desaKec(k.id).length);
   const semua = D.desa.filter((d) => kec.some((k) => k.id === d.kecId));
-  const sudah = semua.filter((d) => suaraDesa(d.id)).length;
+  const sudah = semua.filter(selesai).length;
+  const tpsSudah = semua.reduce((a, d) => a + terisi(d), 0), tpsSemua = semua.reduce((a, d) => a + jmlTps(d), 0);
   $('#isi').innerHTML = `
-    <div class="ringkas"><span><b>${sudah} dari ${semua.length}</b> desa sudah diinput</span><small>Pilih kecamatan untuk mengisi hasil suara</small></div>
+    <div class="ringkas"><span><b>${sudah} dari ${semua.length}</b> desa selesai &middot; <b>${tpsSudah} dari ${tpsSemua}</b> TPS diinput</span><small>Pilih kecamatan untuk mengisi hasil suara</small></div>
     <div class="rak">${kec.map((k) => {
-      const desa = desaKec(k.id), n = desa.filter((d) => suaraDesa(d.id)).length;
-      const status = n === desa.length ? 'penuh' : n ? 'sebagian' : 'kosong';
-      const ket = n === desa.length ? 'Semua desa sudah diinput' : `${desa.length - n} desa belum diinput`;
+      const desa = desaKec(k.id), n = desa.filter(selesai).length;
+      const adaIsi = desa.some((d) => terisi(d));
+      const status = n === desa.length ? 'penuh' : adaIsi ? 'sebagian' : 'kosong';
+      const ket = n === desa.length ? 'Semua desa sudah diinput' : `${desa.length - n} desa belum selesai`;
       return `<button class="kartu-kec ${status}" data-kec="${esc(k.id)}">
         <span class="ikon">${IKON[status]}</span>
         <span class="teks">
@@ -96,9 +104,26 @@ function renderDesa() {
     <h2>Kecamatan ${esc(k.nama)}</h2>
     <p class="redup">Pilih desa.</p>
     <div class="papan desa">${desaKec(k.id).map((d) => {
-      const ada = suaraDesa(d.id);
+      const t = terisi(d), m = jmlTps(d);
+      const label = m === 1 ? (t ? 'Sudah diinput' : 'Belum diinput') : t >= m ? `Selesai (${m} TPS)` : `${t} dari ${m} TPS`;
       return `<button class="pilih" data-desa="${esc(d.id)}">
-        <span><b>${esc(d.nama)}${d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</b></span>
+        <span><b>${esc(d.nama)}${d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</b>${m > 1 ? `<small>${m} TPS</small>` : ''}</span>
+        <span class="lencana ${t >= m ? 'ok' : 'belum'}">${label}</span>
+      </button>`;
+    }).join('')}</div>`;
+}
+
+function renderTps() {
+  const d = D.desa.find((x) => x.id === layar.desa);
+  const k = D.kecamatan.find((x) => x.id === d.kecId);
+  $('#isi').innerHTML = `
+    <button class="kecil ghost kembali" data-kec="${esc(k.id)}">&lsaquo; Daftar desa</button>
+    <h2>Desa ${esc(d.nama)}${d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</h2>
+    <p class="redup">Kecamatan ${esc(k.nama)} &middot; ${terisi(d)} dari ${jmlTps(d)} TPS sudah diinput. Pilih TPS.</p>
+    <div class="papan desa">${Array.from({ length: jmlTps(d) }, (_, i) => i + 1).map((n) => {
+      const ada = suaraTps(d, n);
+      return `<button class="pilih" data-desa="${esc(d.id)}" data-tps="${n}">
+        <span><b>TPS ${n}</b></span>
         <span class="lencana ${ada ? 'ok' : 'belum'}">${ada ? 'Sudah diinput' : 'Belum diinput'}</span>
       </button>`;
     }).join('')}</div>`;
@@ -108,8 +133,11 @@ function renderForm() {
   const d = D.desa.find((x) => x.id === layar.desa);
   const k = D.kecamatan.find((x) => x.id === d.kecId);
   const calon = D.calon.filter((c) => c.desaId === d.id).sort((a, b) => a.noUrut - b.noUrut);
-  const lama = suaraDesa(d.id);
-  const kembali = `<button class="kecil ghost kembali" data-kec="${esc(k.id)}">&lsaquo; Daftar desa</button>`;
+  const banyak = jmlTps(d) > 1, n = layar.tps || 1;
+  const lama = suaraTps(d, n);
+  const kembali = banyak
+    ? `<button class="kecil ghost kembali" data-desa="${esc(d.id)}" data-pilihtps>&lsaquo; Pilih TPS</button>`
+    : `<button class="kecil ghost kembali" data-kec="${esc(k.id)}">&lsaquo; Daftar desa</button>`;
   if (!calon.length) {
     $('#isi').innerHTML = `${kembali}<div class="kartu">Calon desa ${esc(d.nama)} belum diisi oleh Admin Kecamatan.</div>`;
     return;
@@ -120,7 +148,7 @@ function renderForm() {
     ${kembali}
     <form class="kartu" data-form="simpan">
       <p class="redup">Kecamatan ${esc(k.nama)}</p>
-      <h2>Desa ${esc(d.nama)}${d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</h2>
+      <h2>Desa ${esc(d.nama)}${d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}${banyak ? ` &middot; TPS ${n}` : ''}</h2>
       ${lama ? `<p class="redup">Sudah pernah diinput ${esc(new Date(lama.waktu).toLocaleString('id-ID'))}. Data akan diperbarui.</p>` : ''}
       ${calon.map((c) => angka(c.id, `<span class="nomor">${esc(c.noUrut)}</span> ${esc(c.nama)}`, lama?.suara[c.id])).join('')}
       ${angka('tidakSah', 'Suara tidak sah', lama?.tidakSah)}
@@ -143,11 +171,14 @@ document.addEventListener('submit', async (e) => {
       const { tidakSah, ...suara } = data;
       const total = jumlah(Object.values(suara));
       if (!confirm(`Suara sah ${total}, tidak sah ${tidakSah}. Simpan?`)) { tombol.disabled = false; return; }
-      await api('simpanSuaraDesa', { desaId: layar.desa, suara, tidakSah });
+      const desa = D.desa.find((x) => x.id === layar.desa), n = layar.tps || 1;
+      await api('simpanSuaraDesa', { desaId: layar.desa, tps: n, suara, tidakSah });
       await muat();
-      layar = { nama: 'beranda' };
+      const d2 = D.desa.find((x) => x.id === desa.id);
+      // desa dengan beberapa TPS: lanjut ke pilihan TPS sampai semuanya terisi
+      layar = jmlTps(d2) > 1 && !selesai(d2) ? { nama: 'tps', desa: d2.id } : { nama: 'beranda' };
       render();
-      pesan('Data berhasil disimpan');
+      pesan(jmlTps(d2) > 1 ? `TPS ${n} desa ${d2.nama} berhasil disimpan` : 'Data berhasil disimpan');
     }
   } catch (err) {
     pesan(err.message, true);
@@ -161,7 +192,12 @@ document.addEventListener('click', (e) => {
   if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
   else if ('beranda' in b.dataset) { layar = { nama: 'beranda' }; render(); }
   else if (b.dataset.kec) { layar = { nama: 'desa', kec: b.dataset.kec }; render(); }
-  else if (b.dataset.desa) { layar = { nama: 'form', desa: b.dataset.desa }; render(); }
+  else if (b.dataset.desa) {
+    const d = D.desa.find((x) => x.id === b.dataset.desa);
+    layar = b.dataset.tps ? { nama: 'form', desa: d.id, tps: Number(b.dataset.tps) }
+      : jmlTps(d) > 1 ? { nama: 'tps', desa: d.id } : { nama: 'form', desa: d.id, tps: 1 };
+    render();
+  }
 });
 
 render();
