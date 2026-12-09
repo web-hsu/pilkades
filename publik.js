@@ -85,13 +85,11 @@ function tampilKecamatan() {
   const tampil = desa.slice(awal, awal + perHalaman());
   const urutan = tampil.length > 1 ? `${awal + 1}\u2013${awal + tampil.length}` : awal + 1;
   const menu = daftar.map((x) => `<button type="button" role="option" data-pilih="${esc(x.id)}" class="${x.id === k.id ? 'aktif' : ''}">${esc(x.nama)}</button>`).join('');
-  const navKec = daftar.length > 1
-    ? `<span class="nav-kec"><button type="button" data-kec="-1" aria-label="Kecamatan sebelumnya" title="Kecamatan sebelumnya">&lsaquo;</button><button type="button" data-kec="1" aria-label="Kecamatan berikutnya" title="Kecamatan berikutnya">&rsaquo;</button></span>` : '';
   menuBuka = false;
   judul.innerHTML = `<div class="judul-kec">${IKON.lokasi}
     <h2><button type="button" class="nama-kec" data-menu aria-haspopup="listbox" aria-expanded="false"><span>${esc(k.nama)}</span><i aria-hidden="true">&#9662;</i></button></h2>
-    ${navKec}
-    <span class="nav-desa"><button type="button" data-geser="-1" aria-label="Desa sebelumnya">&lsaquo;</button><span class="urutan">Desa ${urutan} dari ${desa.length}</span><button type="button" data-geser="1" aria-label="Desa berikutnya">&rsaquo;</button></span></div>
+    <span class="urutan">Desa ${urutan} dari ${desa.length}</span>
+    <span class="nav-desa"><button type="button" data-geser="-1" aria-label="Desa sebelumnya">&lsaquo;</button><button type="button" data-geser="1" aria-label="Desa berikutnya">&rsaquo;</button></span></div>
     <div class="menu-kec" id="menuKec" role="listbox" hidden>${menu}</div>`;
   isi.innerHTML = `
     <div class="grid">${tampil.map((d) => kartuDesa(dataDesa(d), true)).join('')}</div>`;
@@ -181,18 +179,6 @@ function pilihKec(id) {
   geser(() => { kecAktif = id; halaman = 0; tampilKecamatan(); }, true, ke > dari ? 1 : -1);
 }
 
-// Tombol ‹ › di samping nama: kecamatan sebelumnya / berikutnya (mulai dari desa pertama)
-function pindahKec(arah) {
-  const daftar = kecPeserta();
-  if (daftar.length < 2 || bergeser) return;
-  const i = daftar.findIndex((k) => k.id === kecAktif);
-  geser(() => {
-    kecAktif = daftar[(i + arah + daftar.length) % daftar.length].id;
-    halaman = 0;
-    tampilKecamatan();
-  }, true, arah);
-}
-
 function tutupMenu() {
   menuBuka = false;
   const m = judul.querySelector('#menuKec');
@@ -210,7 +196,6 @@ judul.addEventListener('click', (e) => {
     t.setAttribute('aria-expanded', String(menuBuka));
     lamaTunggu = JEDA_MANUAL;
   } else if (t.dataset.pilih) { tutupMenu(); manual(() => pilihKec(t.dataset.pilih)); }
-  else if (t.dataset.kec) manual(() => pindahKec(Number(t.dataset.kec)));
   else if (t.dataset.geser) manual(() => berikutnya(Number(t.dataset.geser)));
 });
 // ketuk di luar daftar menutupnya

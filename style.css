@@ -559,13 +559,11 @@ body.publik { --jarak:clamp(6px,1.3vh,12px); --sisi:clamp(8px,1.2vw,16px); }
 .judul-kec .nama-kec span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .judul-kec .nama-kec i { flex-shrink:0; font-style:normal; font-size:.8em; color:var(--emas); }
 .judul-kec .nama-kec:focus-visible { outline:2px solid var(--emas); outline-offset:3px; }
-.judul-kec .nav-kec, .judul-kec .nav-desa { display:flex; align-items:center; gap:6px; flex-shrink:0; }
-.judul-kec .nav-desa { margin-left:auto; }
-.judul-kec .urutan { margin:0; font-size:clamp(12px,1.3vw,20px); font-weight:700; color:var(--emas); white-space:nowrap; }
-.judul-kec .nav-kec button, .judul-kec .nav-desa button { display:grid; place-items:center; width:clamp(30px,4.4vh,42px); height:clamp(30px,4.4vh,42px); padding:0; border-radius:50%; background:#ffffff2e; color:#fff; font-size:clamp(20px,3.2vh,30px); line-height:1; }
-.judul-kec .nav-desa button { width:clamp(26px,3.6vh,36px); height:clamp(26px,3.6vh,36px); font-size:clamp(18px,2.8vh,26px); background:#ffffff1f; }
-.judul-kec button:hover { background:#ffffff59; }
-.judul-kec .nav-kec button:active, .judul-kec .nav-desa button:active { background:var(--emas); color:var(--biru); }
+.judul-kec .urutan { margin:0 0 0 auto; font-size:clamp(12px,1.3vw,20px); font-weight:700; color:var(--emas); white-space:nowrap; }
+.judul-kec .nav-desa { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+.judul-kec .nav-desa button { display:grid; place-items:center; width:clamp(30px,4.4vh,42px); height:clamp(30px,4.4vh,42px); padding:0; border-radius:50%; background:#ffffff2e; color:#fff; font-size:clamp(20px,3.2vh,30px); line-height:1; }
+.judul-kec .nav-desa button:hover { background:#ffffff59; }
+.judul-kec .nav-desa button:active { background:var(--emas); color:var(--biru); }
 
 /* daftar kecamatan */
 .menu-kec { position:absolute; left:var(--sisi); right:var(--sisi); top:calc(100% + 4px); display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr)); gap:4px; max-height:min(70vh,420px); overflow:auto; padding:8px; background:#fff; border:1px solid #cfdeee; border-radius:18px; box-shadow:0 12px 30px #0a2a5e40; }
@@ -575,13 +573,11 @@ body.publik { --jarak:clamp(6px,1.3vh,12px); --sisi:clamp(8px,1.2vw,16px); }
 
 /* HP: nama kecamatan penuh di baris atas, "Desa x dari y" di baris bawah */
 @media (max-width:600px) {
-  .publik #judul .judul-kec { display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"ik nm kv" "ik ds ds"; align-items:center; column-gap:10px; row-gap:2px; padding:8px 14px; border-radius:24px; }
+  .publik #judul .judul-kec { display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"ik nm nv" "ik ur nv"; align-items:center; column-gap:10px; row-gap:2px; padding:8px 14px; border-radius:24px; }
   .judul-kec > svg { grid-area:ik; }
   .judul-kec > h2 { grid-area:nm; }
-  .judul-kec > .nav-kec { grid-area:kv; }
-  .judul-kec > .nav-desa { grid-area:ds; margin:0; justify-self:start; }
-  .judul-kec .urutan { font-size:12px; }
-  .judul-kec .nav-kec button { width:32px; height:32px; font-size:22px; }
-  .judul-kec .nav-desa button { width:24px; height:24px; font-size:18px; }
+  .judul-kec > .urutan { grid-area:ur; margin:0; font-size:12px; }
+  .judul-kec > .nav-desa { grid-area:nv; gap:6px; }
+  .judul-kec .nav-desa button { width:36px; height:36px; font-size:24px; }
   .menu-kec { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
