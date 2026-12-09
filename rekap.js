@@ -117,8 +117,21 @@ function dataDesa(d) {
     langsung,
     lengkap: langsung ? sm.length >= jmlTps : (tps.length > 0 && sm.length === tps.length),
     hadir: total + tidakSah, dpt: jumlah(tps.map((t) => t.dpt)),
-    waktu: sm.map((s) => s.waktu).filter(Boolean).sort().pop()
+    waktu: sm.map((s) => s.waktu).filter(Boolean).sort().pop(),
+    // nomor TPS desa ini dan nomor TPS yang suaranya sudah masuk
+    nomorTps: tps.length ? tps.map((t) => Number(t.tps)).sort((a, b) => a - b)
+      : Array.from({ length: jmlTps }, (_, i) => i + 1),
+    tpsMasuk: sm.map((s) => Number(s.tps) || 1)
   };
+}
+
+// Informasi TPS di kartu dashboard publik: ringkasan + satu kotak kecil per TPS
+function infoTps(x) {
+  const ada = new Set(x.tpsMasuk);
+  const sudah = x.nomorTps.filter((n) => ada.has(n)).length;
+  const kotak = x.nomorTps.map((n) =>
+    `<span class="tps ${ada.has(n) ? 'ok' : ''}">TPS ${esc(n)}</span>`).join('');
+  return `<div class="info-tps"><span class="ringkas-tps">TPS masuk <b>${sudah}</b> dari <b>${x.nomorTps.length}</b></span><span class="daftar-tps">${kotak}</span></div>`;
 }
 
 // Judul kartu di dashboard publik
@@ -130,7 +143,7 @@ function kartuDesa(x, sorot) {
   const label = x.teratas.length > 1 ? 'Seri' : x.lengkap ? '&#9733; Suara terbanyak' : 'Unggul sementara';
   return `<article class="kartu">
     <span class="status ${x.lengkap ? 'penuh' : ''}">${x.lengkap ? 'Semua TPS masuk' : x.masuk ? 'Sedang dihitung' : 'Belum ada suara'}</span>
-    ${sorot ? judulSorotan(x) : `<h3>Desa ${esc(x.d.nama)}${x.d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</h3>
+    ${sorot ? judulSorotan(x) + infoTps(x) : `<h3>Desa ${esc(x.d.nama)}${x.d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</h3>
     <p class="redup">Kecamatan ${esc(x.kec)} · ${x.masuk} dari ${x.tps} TPS</p>`}
     ${sorot ? '' : `<div class="masuk">Suara masuk <b>${angkaID(x.hadir)}</b> dari ${angkaID(x.dpt)} DPT <b>${persen(x.hadir, x.dpt)}%</b></div>
     <div class="bar"><i style="width:${persen(x.hadir, x.dpt)}%"></i></div>`}

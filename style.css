@@ -550,3 +550,12 @@ body.publik { --jarak:clamp(6px,1.3vh,12px); --sisi:clamp(8px,1.2vw,16px); }
     linear-gradient(115deg,transparent 60%,#ffffff14 60.2% 64%,transparent 64.2%),
     linear-gradient(90deg,#3a86d9,#1d86b0 42%,var(--hijau) 78%,var(--teal2));
 }
+
+/* v35: informasi TPS pada kartu hasil suara desa (dashboard publik) */
+.publik .grid .kartu > .info-tps { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 10px; margin-top:2px; margin-bottom:4px; padding:6px 10px; border-radius:10px; background:#e3edf8; color:var(--biru); font-size:clamp(12px,min(.95vw,1.9vh),16px); line-height:1.2; }
+.info-tps .ringkas-tps b { font-weight:800; }
+.info-tps .daftar-tps { display:flex; flex-wrap:wrap; gap:4px; }
+.info-tps .tps { display:inline-block; padding:2px 8px; border-radius:20px; font-size:.9em; font-weight:700; white-space:nowrap; background:#fff3cd; border:1px solid #e6c866; color:#17211d; }
+.info-tps .tps.ok { background:#d5f2b8; border-color:#8cbf4f; }
+.info-tps .tps::before { content:"\25CB  "; color:#f57c00; }
+.info-tps .tps.ok::before { content:"\2713  "; color:#2e9e45; font-weight:800; }
