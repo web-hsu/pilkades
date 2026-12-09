@@ -117,7 +117,7 @@ function keluar() {
 /* ---------- Tampilan ---------- */
 
 function render() {
-  $('#isi').className = D && (tabAktif === 'dashboard' || tabAktif === 'pemilih' || (tabAktif === 'suara' && layarSuara.nama === 'desa')) ? 'lebar' : '';
+  $('#isi').className = D && (tabAktif === 'dashboard' || tabAktif === 'pemilih' || (tabAktif === 'suara' && (layarSuara.nama === 'desa' || (layarSuara.nama === 'form' && siJmlTps(D.desa.find((x) => x.id === layarSuara.desa) || {}) > 1)))) ? 'lebar' : '';
   $('#tab').hidden = $('#burger').hidden = !D;
   document.body.classList.toggle('masuk', !!D);
   if (!D) { $('#siapa').textContent = ''; return renderLogin(); }
@@ -471,13 +471,14 @@ const SI_IKON = {
 
 function siGo(layar) {
   layarSuara = layar;
+  siEdit.clear();
   render();
   window.scrollTo(0, 0);
   $('#isi').scrollTop = 0; // yang bergulir kini area isi, bukan halaman
 }
 
 function renderSuara() {
-  ({ desa: siDesa, tps: siTps, form: siForm })[layarSuara.nama]();
+  ({ desa: siDesa, form: siForm })[layarSuara.nama]();
 }
 
 function siDesa() {
@@ -497,69 +498,98 @@ function siDesa() {
     }).join('')}</div>`;
 }
 
-function siTps() {
-  const d = D.desa.find((x) => x.id === layarSuara.desa);
-  const k = D.kecamatan.find((x) => x.id === d.kecId);
-  $('#isi').innerHTML = `
-    <button class="sx-kembali" data-skec="${esc(k.id)}">&lsaquo; Daftar desa</button>
-    <div class="sx-kepala"><h2>Desa ${esc(d.nama)}${siPaw(d)}</h2>
-      <p class="redup">Kecamatan ${esc(k.nama)} &middot; ${siTerisi(d)} dari ${siJmlTps(d)} TPS sudah diinput. Pilih TPS.</p></div>
-    <div class="sx-daftar">${Array.from({ length: siJmlTps(d) }, (_, i) => i + 1).map((n) => {
-      const ada = siSuaraTps(d, n);
-      return `<button class="sx-desa ${ada ? 'ok' : 'belum'}" data-sdesa="${esc(d.id)}" data-stps="${n}">
-        <span class="sx-info"><b>TPS ${n}</b></span>
-        <span class="sx-lencana ${ada ? 'ok' : 'belum'}">${ada ? 'Sudah diinput' : 'Belum diinput'}</span>
-      </button>`;
-    }).join('')}</div>`;
-}
-
 function siHitung(sah, tidakSah) {
   return `Suara sah <b>${sah}</b> &middot; Tidak sah <b>${tidakSah}</b> &middot; Total <b>${sah + tidakSah}</b>`;
 }
 
+const siEdit = new Set(); // nomor TPS (desa yang sedang dibuka) yang dibuka untuk diedit
+const siAng = (x) => Number(x).toLocaleString('id-ID');
+
+// Tiga tombol sejajar: Simpan | Edit | Kosongkan
+// mode: 'baru' (belum ada data), 'lihat' (data tersimpan, hanya baca), 'edit' (sedang mengedit data tersimpan)
+function siTombol(n, mode) {
+  const simpan = mode === 'lihat'
+    ? '<button type="button" class="b-simpan" disabled>Simpan</button>'
+    : '<button class="b-simpan">Simpan</button>';
+  const edit = mode === 'edit'
+    ? `<button type="button" class="b-edit" data-sbatal="${n}">Batal</button>`
+    : `<button type="button" class="b-edit" data-sedit="${n}">Edit</button>`;
+  return `<div class="sx-aksi-tiga">${simpan}${edit}<button type="button" class="b-kosong" data-skosong="${n}">Kosongkan</button></div>`;
+}
+
+const siAngka = (nama, label, val) =>
+  `<label class="sx-isi"><span class="sx-nama">${label}</span><input name="${esc(nama)}" type="number" inputmode="numeric" min="0" step="1" required value="${val ?? ''}"></label>`;
+
+// Satu TPS: bila sudah ada suara tampil sebagai angka, bila belum / sedang diedit tampil sebagai kolom isian
+function siKartuTps(d, n) {
+  const calon = D.calon.filter((c) => c.desaId === d.id).sort((a, b) => a.noUrut - b.noUrut);
+  const banyak = siJmlTps(d) > 1;
+  const lama = siSuaraTps(d, n);
+  const judul = banyak
+    ? `<h3>TPS ${n}${lama ? ' <span class="sx-lencana ok">Sudah diinput</span>' : ''}</h3>`
+    : (lama ? '<p><span class="sx-lencana ok">Sudah diinput</span></p>' : '');
+  const waktu = lama ? `<p class="redup">Diinput ${esc(new Date(lama.waktu).toLocaleString('id-ID'))}</p>` : '';
+
+  if (lama && !siEdit.has(n)) {
+    const sah = jumlah(calon.map((c) => lama.suara[c.id] || 0));
+    return `<section class="kartu sx-hasil" data-tps="${n}">
+      ${judul}${waktu}
+      <ul class="sx-daftar-hasil">
+        ${calon.map((c) => `<li><span class="nomor">${esc(c.noUrut)}</span><span class="nm">${esc(c.nama)}</span><b>${siAng(lama.suara[c.id] || 0)}</b></li>`).join('')}
+        <li class="sub"><span class="nm">Suara tidak sah</span><b>${siAng(lama.tidakSah || 0)}</b></li>
+        <li class="total"><span class="nm">Total suara masuk</span><b>${siAng(sah + Number(lama.tidakSah || 0))}</b></li>
+      </ul>
+      ${siTombol(n, 'lihat')}
+    </section>`;
+  }
+  return `<form class="kartu sx-form-tps" data-form="inputSuara" data-tps="${n}">
+    ${judul}${waktu}
+    ${lama ? '<p class="redup">Sedang mengedit. Angka lama akan diganti setelah disimpan.</p>' : ''}
+    ${calon.map((c) => siAngka(c.id, `<span class="nomor">${esc(c.noUrut)}</span>${esc(c.nama)}`, lama?.suara[c.id])).join('')}
+    ${siAngka('tidakSah', 'Suara tidak sah', lama?.tidakSah)}
+    ${siTombol(n, lama ? 'edit' : 'baru')}
+  </form>`;
+}
+
+const siInfoTeks = (d) => `${siTerisi(d)} dari ${siJmlTps(d)} TPS sudah diinput. Isi dan simpan tiap TPS di kolomnya masing-masing.`;
+
+// Semua TPS desa langsung tampil berdampingan, tanpa memilih TPS lebih dulu
 function siForm() {
   const d = D.desa.find((x) => x.id === layarSuara.desa);
   const k = D.kecamatan.find((x) => x.id === d.kecId);
-  const calon = D.calon.filter((c) => c.desaId === d.id).sort((a, b) => a.noUrut - b.noUrut);
-  const banyak = siJmlTps(d) > 1, n = layarSuara.tps || 1;
-  const lama = siSuaraTps(d, n);
-  const kembali = banyak
-    ? `<button class="sx-kembali" data-sdesa="${esc(d.id)}">&lsaquo; Pilih TPS</button>`
-    : `<button class="sx-kembali" data-skec="${esc(k.id)}">&lsaquo; Daftar desa</button>`;
-  if (!calon.length) {
+  const banyak = siJmlTps(d) > 1;
+  const kembali = `<button class="sx-kembali" data-skec="${esc(k.id)}">&lsaquo; Daftar desa</button>`;
+  if (!D.calon.some((c) => c.desaId === d.id)) {
     $('#isi').innerHTML = `${kembali}<div class="kartu">Calon desa ${esc(d.nama)} belum diisi. Isi dulu di menu Data Calon.</div>`;
     return;
   }
-  const angka = (name, label, val) =>
-    `<label class="sx-isi"><span class="sx-nama">${label}</span><input name="${esc(name)}" type="number" inputmode="numeric" min="0" step="1" required value="${val ?? ''}"></label>`;
-  const sah0 = lama ? jumlah(Object.values(lama.suara)) : 0, ts0 = lama ? Number(lama.tidakSah) || 0 : 0;
   $('#isi').innerHTML = `
     ${kembali}
-    <form class="kartu sx-form" data-form="inputSuara">
-      <p class="redup">Kecamatan ${esc(k.nama)}</p>
-      <h2>Desa ${esc(d.nama)}${siPaw(d)}${banyak ? ` &middot; TPS ${n}` : ''}</h2>
-      ${lama ? `<p class="sx-info-lama">Sudah diinput ${esc(new Date(lama.waktu).toLocaleString('id-ID'))}. Ubah angka lalu klik Perbarui, atau hapus data ini.</p>` : ''}
-      ${calon.map((c) => angka(c.id, `<span class="nomor">${esc(c.noUrut)}</span>${esc(c.nama)}`, lama?.suara[c.id])).join('')}
-      ${angka('tidakSah', 'Suara tidak sah', lama?.tidakSah)}
-      <div class="sx-jumlah" id="sxJumlah">${siHitung(sah0, ts0)}</div>
-      <button>${lama ? 'Perbarui' : 'Simpan'} Hasil Suara</button>
-      ${lama ? '<button type="button" class="bahaya" data-hapussuara>Hapus Data Suara</button>' : ''}
-    </form>`;
+    <div class="sx-kepala"><p class="redup">Kecamatan ${esc(k.nama)}</p><h2>Desa ${esc(d.nama)}${siPaw(d)}</h2>
+      ${banyak ? `<p class="redup" id="sxInfoTps">${siInfoTeks(d)}</p>` : ''}</div>
+    <div class="${banyak ? 'sx-form-banyak' : 'sx-form-satu'}">${Array.from({ length: siJmlTps(d) }, (_, i) => siKartuTps(d, i + 1)).join('')}</div>`;
+}
+
+// Ganti kartu satu TPS tanpa menggambar ulang kartu TPS lain (isian TPS lain tidak hilang)
+function siGantiKartu(d, n) {
+  const el = document.querySelector(`#isi [data-tps="${n}"]`);
+  if (el) el.outerHTML = siKartuTps(d, n);
+  const info = $('#sxInfoTps');
+  if (info) info.textContent = siInfoTeks(d);
 }
 
 async function simpanInput(f) {
-  const tombol = f.querySelector('button');
+  const tombol = f.querySelector('.b-simpan');
   const { tidakSah, ...suara } = Object.fromEntries(new FormData(f));
-  const d = D.desa.find((x) => x.id === layarSuara.desa), n = layarSuara.tps || 1;
+  const d = D.desa.find((x) => x.id === layarSuara.desa), n = Number(f.dataset.tps) || 1;
   const nama = `Desa ${d.nama}${siJmlTps(d) > 1 ? ' - TPS ' + n : ''}`;
   if (!confirm(`${nama}\nSuara sah ${jumlah(Object.values(suara))}, tidak sah ${tidakSah}. Simpan?`)) return;
   tombol.disabled = true;
   try {
     await api('simpanSuaraDesa', { desaId: d.id, tps: n, suara, tidakSah });
     terapkanData(await api('muat'));
-    const d2 = D.desa.find((x) => x.id === d.id);
-    // beberapa TPS: lanjut ke pilihan TPS sampai semuanya terisi; selain itu kembali ke daftar desa
-    siGo(siJmlTps(d2) > 1 && !siSelesai(d2) ? { nama: 'tps', desa: d2.id } : { nama: 'desa', kec: d2.kecId });
+    siEdit.delete(n);
+    siGantiKartu(D.desa.find((x) => x.id === d.id), n); // kolom TPS ini berubah menjadi angka hasil
     pesan(`${nama} berhasil disimpan`);
   } catch (err) {
     pesan(err.message, true);
@@ -567,30 +597,43 @@ async function simpanInput(f) {
   }
 }
 
-async function siHapus(b) {
-  const d = D.desa.find((x) => x.id === layarSuara.desa), n = layarSuara.tps || 1;
-  const nama = `Desa ${d.nama}${siJmlTps(d) > 1 ? ' - TPS ' + n : ''}`;
-  if (!confirm(`Hapus hasil suara ${nama}?\n\nDatanya dikosongkan dan harus diinput ulang.`)) return;
+// Kosongkan: bila sudah tersimpan, hasil TPS dihapus dari server (status kembali "Belum diinput").
+// Bila belum pernah disimpan, hanya isian di layar yang dikosongkan.
+async function siKosongkan(b, n) {
+  const d = D.desa.find((x) => x.id === layarSuara.desa);
+  if (!d) return;
+  if (!siSuaraTps(d, n)) {
+    const el = document.querySelector(`#isi [data-tps="${n}"]`);
+    el?.querySelectorAll('input').forEach((i) => (i.value = ''));
+    el?.querySelector('input')?.focus();
+    return;
+  }
+  const nama = `${siJmlTps(d) > 1 ? 'TPS ' + n + ' ' : ''}desa ${d.nama}`;
+  if (!confirm(`Kosongkan hasil suara ${nama}?\n\nData yang sudah tersimpan dihapus dan statusnya kembali "Belum diinput".`)) return;
   b.disabled = true;
   try {
     await api('hapusSuaraTps', { desaId: d.id, tps: n });
     terapkanData(await api('muat'));
-    siGo(siJmlTps(d) > 1 ? { nama: 'tps', desa: d.id } : { nama: 'desa' });
-    pesan(`Hasil suara ${nama} dihapus`);
+    siEdit.delete(n);
+    siGantiKartu(D.desa.find((x) => x.id === d.id), n);
+    pesan(`Hasil suara ${nama} dikosongkan`);
   } catch (err) {
     pesan(err.message, true);
     b.disabled = false;
   }
 }
 
-// Jumlah suara di formulir diperbarui saat mengetik
+// Buka / batalkan mode edit satu TPS
+function siUbahMode(n, buka) {
+  const d = D.desa.find((x) => x.id === layarSuara.desa);
+  if (!d) return;
+  if (buka && !siSuaraTps(d, n)) { document.querySelector(`#isi [data-tps="${n}"] input`)?.focus(); return; }
+  if (buka) siEdit.add(n); else siEdit.delete(n);
+  siGantiKartu(d, n);
+}
+
 document.addEventListener('input', (e) => {
   if (e.target.id === 'pmCari') { pmCari = e.target.value; pmGambar(); return; }
-  const f = e.target.closest && e.target.closest('[data-form="inputSuara"]');
-  const el = f && f.querySelector('#sxJumlah');
-  if (!el) return;
-  const { tidakSah, ...suara } = Object.fromEntries(new FormData(f));
-  el.innerHTML = siHitung(jumlah(Object.values(suara).map((v) => v || 0)), Number(tidakSah) || 0);
 });
 
 /* ---------- Aksi ---------- */
@@ -677,13 +720,11 @@ document.addEventListener('click', async (e) => {
     else if (b.dataset.pmhapus) await pmHapus(b.dataset.pmhapus);
     else if ('pmtutup' in b.dataset) pmTutup();
     else if ('pmulang' in b.dataset) { pmGalat = ''; pmGambar(); pmMuat(pmDesa); }
-    else if ('hapussuara' in b.dataset) await siHapus(b);
+    else if (b.dataset.skosong) await siKosongkan(b, Number(b.dataset.skosong));
+    else if (b.dataset.sedit) siUbahMode(Number(b.dataset.sedit), true);
+    else if (b.dataset.sbatal) siUbahMode(Number(b.dataset.sbatal), false);
     else if (b.dataset.skec) siGo({ nama: 'desa', kec: b.dataset.skec });
-    else if (b.dataset.sdesa) {
-      const d = D.desa.find((x) => x.id === b.dataset.sdesa);
-      siGo(b.dataset.stps ? { nama: 'form', desa: d.id, tps: Number(b.dataset.stps) }
-        : siJmlTps(d) > 1 ? { nama: 'tps', desa: d.id } : { nama: 'form', desa: d.id, tps: 1 });
-    }
+    else if (b.dataset.sdesa) siGo({ nama: 'form', desa: b.dataset.sdesa });
     else if (b.dataset.hapus) {
       if (!confirm('Hapus data ini?')) return;
       await api(b.dataset.hapus, { id: b.dataset.id }); await muat();
