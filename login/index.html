@@ -2,24 +2,29 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
+  <meta name="robots" content="noindex">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login - Quick Count Pilkades Serentak</title>
-  <link rel="stylesheet" href="../style.css?v=33">
-  <link rel="stylesheet" href="login.css?v=1">
+  <title>Admin Kecamatan - Pilkades Serentak</title>
+  <link rel="stylesheet" href="../style.css?v=34">
+  <link rel="stylesheet" href="login.css?v=3">
 </head>
-<body>
+<body class="sa">
   <header>
     <button id="burger" class="ghost" aria-label="Menu" hidden>&#9776;</button>
-    <div class="merek"><strong>Quick Count Pilkades</strong><small id="siapa"></small></div>
-    <button id="keluar" class="ghost" hidden>Keluar</button>
+    <div class="logos"><img class="logo" src="../logo-pemda.png" alt="Pemerintah Kabupaten Hulu Sungai Utara"></div>
+    <div class="judul-tengah"><strong class="t1">Pilkades Serentak</strong><span class="t2">Kab. Hulu Sungai Utara</span></div>
+    <div class="logos"><img class="logo" src="../logo-bangkit.png" alt="Bangkit Hulu Sungai Utara"></div>
+    <div class="sa-akun"><small id="siapa"></small></div>
   </header>
   <div class="badan">
     <nav id="tab" hidden></nav>
     <main id="isi"></main>
   </div>
+  <footer class="sa-footer">Web ini menampilkan hasil hitung cepat sementara, bukan hasil resmi<br>Support by Dinas Pemberdayaan Masyarakat dan Desa</footer>
   <div id="pesan" role="status"></div>
+  <script>window.HALAMAN = "login";</script>
   <script src="../config.js"></script>
-  <script src="../rekap.js?v=19"></script>
-  <script src="login.js?v=2"></script>
+  <script src="../rekap.js?v=20"></script>
+  <script src="login.js?v=4"></script>
 </body>
 </html>
