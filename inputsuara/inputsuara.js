@@ -221,14 +221,45 @@ document.addEventListener('submit', async (e) => {
   }
 });
 
+// Kosongkan: bila data sudah tersimpan, hasil suara TPS ini dihapus dari server sehingga statusnya kembali "Belum diinput".
+// Bila belum pernah disimpan, hanya isian di layar yang dikosongkan.
+async function kosongkanTps(b, n) {
+  const d = D.desa.find((x) => x.id === layar.desa);
+  if (!d) return;
+  const ambil = () => document.querySelector(`#isi [data-tps="${n}"]`);
+  if (!suaraTps(d, n)) {
+    const el = ambil();
+    el?.querySelectorAll('input').forEach((i) => (i.value = ''));
+    el?.querySelector('input')?.focus();
+    return;
+  }
+  const banyak = jmlTps(d) > 1, nama = `${banyak ? 'TPS ' + n + ' ' : ''}desa ${d.nama}`;
+  if (!confirm(`Kosongkan hasil suara ${nama}?\n\nData yang sudah tersimpan dihapus dan statusnya kembali "Belum diinput".`)) return;
+  b.disabled = true;
+  try {
+    await api('hapusSuaraTps', { desaId: d.id, tps: n });
+    await muat();
+    sedangEdit.delete(n);
+    const d2 = D.desa.find((x) => x.id === layar.desa);
+    if (ambil()) ambil().outerHTML = kartuTps(d2, n);
+    const info = document.querySelector('#infoTps');
+    if (info) info.textContent = `${terisi(d2)} dari ${jmlTps(d2)} TPS sudah diinput. Isi dan simpan tiap TPS di kolomnya masing-masing.`;
+    pesan(`Hasil suara ${nama} dikosongkan`);
+  } catch (err) {
+    pesan(err.message, true);
+    b.disabled = false;
+  }
+}
+
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
   else if ('beranda' in b.dataset) { layar = { nama: 'beranda' }; render(); }
   else if (b.dataset.kec) { layar = { nama: 'desa', kec: b.dataset.kec }; render(); }
-  else if (b.dataset.edit || b.dataset.batal || b.dataset.kosong) {
-    const n = Number(b.dataset.edit || b.dataset.batal || b.dataset.kosong);
+  else if (b.dataset.kosong) kosongkanTps(b, Number(b.dataset.kosong));
+  else if (b.dataset.edit || b.dataset.batal) {
+    const n = Number(b.dataset.edit || b.dataset.batal);
     const d = D.desa.find((x) => x.id === layar.desa);
     const ada = d && suaraTps(d, n);
     const ambil = () => document.querySelector(`#isi [data-tps="${n}"]`);
@@ -239,16 +270,9 @@ document.addEventListener('click', (e) => {
     }
     if (b.dataset.edit) sedangEdit.add(n);
     if (b.dataset.batal) sedangEdit.delete(n);
-    if (b.dataset.kosong && ada) sedangEdit.add(n);   // data tersimpan: buka mode isian dulu
 
-    if ((b.dataset.edit || b.dataset.batal || (b.dataset.kosong && ada)) && ambil() && d) {
+    if (ambil() && d) {
       ambil().outerHTML = kartuTps(d, n);
-    }
-    if (b.dataset.kosong) {                  // kosongkan semua kolom isian TPS ini
-      const el = ambil();
-      el?.querySelectorAll('input').forEach((i) => (i.value = ''));
-      el?.querySelector('input')?.focus();
-      if (ada) pesan(`Isian TPS ${n} dikosongkan. Isi ulang lalu tekan Simpan.`);
     }
   }
   else if (b.dataset.desa) { layar = { nama: 'form', desa: b.dataset.desa }; render(); }
