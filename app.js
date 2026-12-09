@@ -71,8 +71,8 @@ function render() {
   $('#siapa').textContent = `${NAMA_ROLE[u.role]} · ${u.nama}`;
 
   const tabs = [['rekap', 'Rekap Suara']].concat({
-    super: [['kec', 'Kecamatan'], ['calon', 'Calon Kades']],
-    kec: [['desa', 'Desa'], ['calon', 'Calon Kades']],
+    super: [['kec', 'Kecamatan'], ['calon', 'Data Calon']],
+    kec: [['desa', 'Desa'], ['calon', 'Data Calon']],
     desa: [['petugas', 'Petugas & TPS'], ['input', 'Input Suara']],
     petugas: [['input', 'Input Suara']]
   }[u.role]);
