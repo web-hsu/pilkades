@@ -125,13 +125,10 @@ function dataDesa(d) {
   };
 }
 
-// Informasi TPS di kartu dashboard publik: ringkasan + satu kotak kecil per TPS
-function infoTps(x) {
+// Label status di dashboard publik: jumlah TPS yang sudah masuk, mis. "TPS 1/2"
+function labelTps(x) {
   const ada = new Set(x.tpsMasuk);
-  const sudah = x.nomorTps.filter((n) => ada.has(n)).length;
-  const kotak = x.nomorTps.map((n) =>
-    `<span class="tps ${ada.has(n) ? 'ok' : ''}">TPS ${esc(n)}</span>`).join('');
-  return `<div class="info-tps"><span class="ringkas-tps">TPS masuk <b>${sudah}</b> dari <b>${x.nomorTps.length}</b></span><span class="daftar-tps">${kotak}</span></div>`;
+  return `TPS ${x.nomorTps.filter((n) => ada.has(n)).length}/${x.nomorTps.length}`;
 }
 
 // Judul kartu di dashboard publik
@@ -142,8 +139,8 @@ function judulSorotan(x) {
 function kartuDesa(x, sorot) {
   const label = x.teratas.length > 1 ? 'Seri' : x.lengkap ? '&#9733; Suara terbanyak' : 'Unggul sementara';
   return `<article class="kartu">
-    <span class="status ${x.lengkap ? 'penuh' : ''}">${x.lengkap ? 'Semua TPS masuk' : x.masuk ? 'Sedang dihitung' : 'Belum ada suara'}</span>
-    ${sorot ? judulSorotan(x) + infoTps(x) : `<h3>Desa ${esc(x.d.nama)}${x.d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</h3>
+    <span class="status ${x.lengkap ? 'penuh' : ''}">${sorot ? labelTps(x) : x.lengkap ? 'Semua TPS masuk' : x.masuk ? 'Sedang dihitung' : 'Belum ada suara'}</span>
+    ${sorot ? judulSorotan(x) : `<h3>Desa ${esc(x.d.nama)}${x.d.jenis === 'PAW' ? ' <small class="paw">PAW</small>' : ''}</h3>
     <p class="redup">Kecamatan ${esc(x.kec)} · ${x.masuk} dari ${x.tps} TPS</p>`}
     ${sorot ? '' : `<div class="masuk">Suara masuk <b>${angkaID(x.hadir)}</b> dari ${angkaID(x.dpt)} DPT <b>${persen(x.hadir, x.dpt)}%</b></div>
     <div class="bar"><i style="width:${persen(x.hadir, x.dpt)}%"></i></div>`}
