@@ -8,6 +8,11 @@ const KUNCI_TOKEN = 'token_' + HALAMAN;
 let token = sessionStorage.getItem(KUNCI_TOKEN);
 let D = null;          // data dari server
 let tabAktif = 'dashboard';
+let dataWaktu = 0;     // kapan data terakhir diambil dari server
+let sedangMuat = null; // pembaruan latar belakang yang sedang berjalan
+let fotoSiap = false;  // foto calon sudah diunduh
+const USIA_DATA = 20000; // data dianggap lama setelah 20 detik
+const TAB_AMAN = () => tabAktif === 'dashboard';
 let timer;
 
 function pesan(teks, salah) {
@@ -36,11 +41,30 @@ async function api(aksi, data) {
 }
 
 async function muat(data) {
-  D = data || await api('muat');
+  terapkanData(data || await api('muat'));
   if (D.user.role !== ROLE) { keluar(); throw new Error('Akun ini tidak dapat digunakan di halaman ini'); }
   render(); // menu tampil dulu; foto menyusul di latar belakang
-  // Foto hanya diperlukan di tab Data Calon (Dashboard dan menu lain tanpa foto, jauh lebih ringan)
-  if (tabAktif !== 'calon') return;
+  siapkanFoto();
+}
+
+// Simpan data dari server. Foto yang sudah terunduh dipertahankan selama fotonya tidak berubah.
+function terapkanData(baru) {
+  const lama = D;
+  D = baru;
+  dataWaktu = Date.now();
+  if (!lama || !lama.calon) return;
+  const peta = new Map(lama.calon.map((c) => [c.id, c]));
+  D.calon.forEach((c) => {
+    const o = peta.get(c.id);
+    if (!o || o.fotoV !== c.fotoV) return;
+    for (const k in o) if (!(k in c)) c[k] = o[k];
+  });
+}
+
+// Foto hanya diunduh sekali, dan hanya saat tab Data Calon dibuka
+function siapkanFoto() {
+  if (!D || tabAktif !== 'calon' || fotoSiap) return;
+  fotoSiap = true;
   muatFoto().then(() => {
     // jangan gambar ulang form yang sedang diisi
     if (D && tabAktif === 'calon') {
@@ -49,12 +73,23 @@ async function muat(data) {
         if (c) el.innerHTML = htmlFoto(c);
       });
     }
-  }).catch(() => {});
+  }).catch(() => { fotoSiap = false; });
+}
+
+// Pindah menu langsung memakai data yang sudah ada; data diperbarui diam-diam di latar belakang bila sudah lama
+function segarkanLatar() {
+  if (!D || sedangMuat || Date.now() - dataWaktu < USIA_DATA) return;
+  sedangMuat = api('muat').then((baru) => {
+    if (!D) return; // sudah keluar
+    terapkanData(baru);
+    if (TAB_AMAN()) render(); // hanya layar tanpa isian yang digambar ulang
+  }).catch(() => {}).finally(() => { sedangMuat = null; });
 }
 
 function keluar() {
   token = null; D = null; tabAktif = 'dashboard';
   sessionStorage.removeItem(KUNCI_TOKEN);
+  dataWaktu = 0; sedangMuat = null; fotoSiap = false;
   render();
 }
 
@@ -267,6 +302,7 @@ document.addEventListener('change', async (e) => {
   try {
     pesan('Mengunggah foto...');
     await api('ubahFoto', { id: el.dataset.foto, foto: await kecilkan(el.files[0]) });
+    fotoSiap = false; // foto berubah: unduh ulang
     await muat();
     pesan('Foto tersimpan');
   } catch (err) {
@@ -306,7 +342,11 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   try {
-    if (b.dataset.tab) { tabAktif = b.dataset.tab; document.body.classList.remove('menu-buka'); await muat(); }
+    if (b.dataset.tab) {
+      tabAktif = b.dataset.tab;
+      document.body.classList.remove('menu-buka');
+      render(); siapkanFoto(); segarkanLatar(); // tampil seketika, tanpa menunggu server
+    }
     else if (b.id === 'burger') document.body.classList.toggle('menu-buka');
     else if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
     else if ('segar' in b.dataset) { await muat(); pesan('Data diperbarui'); }
