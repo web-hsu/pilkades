@@ -53,3 +53,39 @@
 .form-tps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:16px; align-items:start; }
 .form-tps .kartu { margin:0; }
 .form-tps h3 .lencana { display:inline-block; margin:0 0 0 8px; vertical-align:middle; }
+
+/* v26: papan kecamatan lebih ringkas dan berwarna tegas per status (beda dari kartu desa yang putih) */
+.kartu-kec {
+  --fg:#fff; --fg2:#ffffffcc; --ikon-warna:#fff; --ikon-bg:#ffffff2e; --bar-bg:#ffffff40; --bar-isi:#fff; --bayang:#0a2a5e33;
+  color:var(--fg); border:0;
+  background:linear-gradient(135deg,#0a2a5e,#0e4a9a);          /* belum ada yang diinput: biru tua */
+  box-shadow:0 3px 10px var(--bayang);
+}
+.kartu-kec.sebagian {                                           /* sebagian: kuning emas */
+  --fg:#3b2a00; --fg2:#5c4300; --ikon-warna:#3b2a00; --ikon-bg:#ffffff59; --bar-bg:#0000001f; --bar-isi:#3b2a00; --bayang:#d98a0040;
+  background:linear-gradient(135deg,#ffd24a,#f0a30a);
+}
+.kartu-kec.penuh {                                              /* semua desa selesai: hijau */
+  --bayang:#1f9d5540;
+  background:linear-gradient(135deg,#12957a,#1f9d55);
+}
+.kartu-kec .ikon { background:var(--ikon-bg); box-shadow:none; }
+.kartu-kec .ikon svg { stroke:var(--ikon-warna); }
+.kartu-kec .label, .kartu-kec .angka-besar { color:var(--fg); }
+.kartu-kec .angka-besar small, .kartu-kec .tps, .kartu-kec .sub { color:var(--fg2); }
+.kartu-kec .tps b { color:var(--fg); }
+.kartu-kec .garis { background:var(--bar-bg); }
+.kartu-kec .garis i { background:var(--bar-isi); }
+
+@media (min-width:601px) {
+  .rak { gap:12px; }
+  .kartu-kec { min-height:0; padding:12px 16px 14px; column-gap:12px; row-gap:8px; border-radius:16px; }
+  .kartu-kec .ikon { width:44px; height:44px; border-radius:12px; }
+  .kartu-kec .ikon svg { width:22px; height:22px; }
+  .kartu-kec .label { font-size:12px; }
+  .kartu-kec .angka-besar { font-size:clamp(26px,2.2vw,34px); }
+  .kartu-kec .angka-besar small { font-size:13px; }
+  .kartu-kec .tps { font-size:13px; margin:0; }
+  .kartu-kec .sub { font-size:12px; }
+  .kartu-kec .garis { height:6px; }
+}
