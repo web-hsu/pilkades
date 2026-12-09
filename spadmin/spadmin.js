@@ -124,16 +124,17 @@ function render() {
 }
 
 // Menu samping. "Setup Pilkades" membuka daftar submenu di bawahnya.
-const JD_SUBMENU = [['jadwal', 'Jadwal Pilkades']];
+const JD_SUBMENU = [['jadwal', 'Jadwal Pilkades'], ['kec', 'Tempat Pilkades']];
 
 function renderMenu() {
-  const tabs = [['dashboard', 'Dashboard'], ['suara', 'Input Hasil Suara'], ['kec', 'Kecamatan'], ['calon', 'Data Calon']];
+  const tombol = ([k, v]) => `<button data-tab="${k}" class="${k === tabAktif ? 'aktif' : ''}">${v}</button>`;
   const buka = jdBukaSetup;
-  $('#tab').innerHTML = tabs.map(([k, v]) =>
-    `<button data-tab="${k}" class="${k === tabAktif ? 'aktif' : ''}">${v}</button>`).join('') +
+  const setup =
     `<button class="jd-grup ${buka ? 'buka' : ''}" data-grup="setup" aria-expanded="${buka}"><span>Setup Pilkades</span><i class="jd-panah" aria-hidden="true"></i></button>` +
     JD_SUBMENU.map(([k, v]) =>
       `<button class="jd-sub ${k === tabAktif ? 'aktif' : ''}" data-tab="${k}" ${buka ? '' : 'hidden'}>${v}</button>`).join('');
+  // Urutan: Dashboard, Setup Pilkades (dengan submenu), Data Calon, Input Hasil Suara
+  $('#tab').innerHTML = tombol(['dashboard', 'Dashboard']) + setup + tombol(['calon', 'Data Calon']) + tombol(['suara', 'Input Hasil Suara']);
 }
 
 function renderLogin() {
@@ -165,8 +166,6 @@ function renderKec() {
     $('#isi').innerHTML = form('tambahKecamatan', 'Tambah Kecamatan', '<label>Nama kecamatan<input name="nama" required></label>' + inputPin);
     return;
   }
-  const kelola = daftar('Daftar Kecamatan', D.kecamatan.map((k) =>
-    baris(k.nama, `ID Login: <b>${k.id}</b>`, k.id, 'hapusKecamatan')));
 
   if (!D.kecamatan.some((k) => k.id === kcPilih)) kcPilih = D.kecamatan[0].id;
   const desa = D.desaSemua.filter((d) => d.kecId === kcPilih);
@@ -183,6 +182,7 @@ function renderKec() {
     <label>Jumlah TPS<input name="jmlTps" type="number" inputmode="numeric" min="1" step="1" required value="1"></label>`);
 
   $('#isi').innerHTML = `
+    <div class="sx-kepala"><h2>Tempat Pilkades</h2><p class="redup">Tentukan desa yang melaksanakan Pilkades dan jumlah TPS yang digunakan.</p></div>
     <div class="kartu">
       <label>Kecamatan<select id="pilihKecamatan">${opsi}</select></label>
     </div>
@@ -201,7 +201,7 @@ function renderKec() {
         </div>`;
       }).join('') || '<p class="redup">Belum ada desa di kecamatan ini. Desa ditambahkan oleh Admin Kecamatan.</p>'}
       ${desa.length ? '<button>Simpan</button>' : ''}
-    </form>` + tambahDesa + kelola;
+    </form>` + tambahDesa;
 }
 
 async function kcSimpan(f) {
