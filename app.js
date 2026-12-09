@@ -39,7 +39,10 @@ async function api(aksi, data) {
 async function muat(data) {
   D = data || await api('muat');
   if (D.user.role !== ROLE_HALAMAN[HALAMAN]) { keluar(); throw new Error('Akun ini tidak dapat digunakan di halaman ini'); }
+  if (D.user.role === 'super' && tabAktif === 'rekap') tabAktif = 'dashboard'; // Superadmin memakai Dashboard
   render(); // menu tampil dulu; foto menyusul di latar belakang
+  // Superadmin: foto hanya diperlukan di tab Data Calon (Dashboard dan Input Suara tanpa foto, jauh lebih ringan)
+  if (D.user.role === 'super' && tabAktif !== 'calon') return;
   muatFoto().then(() => {
     // jangan gambar ulang form yang sedang diisi
     if (D && tabAktif === 'rekap') render();
@@ -65,14 +68,14 @@ function renderRekap() {
 }
 
 function render() {
-  $('#isi').className = D && tabAktif === 'suara' && ['beranda', 'desa'].includes(layarSuara.nama) ? 'lebar' : '';
+  $('#isi').className = D && (tabAktif === 'dashboard' || (tabAktif === 'suara' && ['beranda', 'desa'].includes(layarSuara.nama))) ? 'lebar' : '';
   $('#keluar').hidden = $('#tab').hidden = $('#burger').hidden = !D;
   document.body.classList.toggle('masuk', !!D);
   if (!D) { $('#siapa').textContent = ''; return renderLogin(); }
   const u = D.user;
   $('#siapa').textContent = `${NAMA_ROLE[u.role]} · ${u.nama}`;
 
-  const tabs = [['rekap', 'Rekap Suara']].concat({
+  const tabs = [u.role === 'super' ? ['dashboard', 'Dashboard'] : ['rekap', 'Rekap Suara']].concat({
     super: [['suara', 'Input Hasil Suara'], ['kec', 'Kecamatan'], ['calon', 'Data Calon']],
     kec: [['desa', 'Desa'], ['calon', 'Data Calon']],
     desa: [['petugas', 'Petugas & TPS'], ['input', 'Input Suara']],
@@ -82,7 +85,7 @@ function render() {
     `<button data-tab="${k}" class="${k === tabAktif ? 'aktif' : ''}">${v}</button>`).join('');
 
   ({ rekap: renderRekap, kec: renderKec, desa: renderDesa, calon: renderCalon,
-     petugas: renderPetugas, input: renderInput, suara: renderSuara })[tabAktif]();
+     petugas: renderPetugas, input: renderInput, suara: renderSuara, dashboard: renderDashboard })[tabAktif]();
 }
 
 function renderLogin() {
@@ -218,6 +221,96 @@ function renderInput() {
     </form>`;
 }
 
+/* ---------- Dashboard (Superadmin): ringkasan ringan tanpa foto ---------- */
+
+const dbAngka = (n) => Number(n).toLocaleString('id-ID');
+
+function renderDashboard() {
+  // TPS desa: sebanyak yang terdaftar (jmlTps atau petugas), mana yang lebih besar
+  const totalTps = (d) => Math.max(siJmlTps(d), D.tps.filter((t) => t.desaId === d.id).length);
+  const tpsMasuk = (d) => Math.min(totalTps(d), siBarisDesa(d).length);
+  const sah = (rows) => rows.reduce((a, r) => a + jumlah(Object.values(r.suara)), 0);
+  const tidakSah = (rows) => rows.reduce((a, r) => a + (Number(r.tidakSah) || 0), 0);
+  const persen = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+
+  const tpsN = D.desa.reduce((a, d) => a + tpsMasuk(d), 0), tpsM = D.desa.reduce((a, d) => a + totalTps(d), 0);
+  const desaN = D.desa.filter((d) => tpsMasuk(d) >= totalTps(d)).length;
+  const sahAll = sah(D.suara), tsAll = tidakSah(D.suara);
+
+  const kartu = (label, nilai, ket, kelas) =>
+    `<div class="db-kartu ${kelas || ''}"><span>${label}</span><b>${nilai}</b><small>${ket}</small></div>`;
+
+  const kecRows = D.kecamatan.map((k) => {
+    const ds = D.desa.filter((d) => d.kecId === k.id), ids = ds.map((d) => d.id);
+    const rows = D.suara.filter((r) => ids.includes(r.desaId));
+    const n = ds.reduce((a, d) => a + tpsMasuk(d), 0), m = ds.reduce((a, d) => a + totalTps(d), 0);
+    return { k, ds, n, m, desaSelesai: ds.filter((d) => tpsMasuk(d) >= totalTps(d)).length, sah: sah(rows), ts: tidakSah(rows) };
+  });
+
+  const namaDesa = (id) => D.desa.find((d) => d.id === id);
+  const terbaru = [...D.suara].sort((a, b) => String(b.waktu).localeCompare(String(a.waktu))).slice(0, 6);
+  const tanpaCalon = D.desa.filter((d) => !D.calon.some((c) => c.desaId === d.id));
+
+  $('#isi').innerHTML = `
+    <div class="db-kepala">
+      <div><h2>Dashboard</h2><p class="redup">Ringkasan Quick Count Pilkades Serentak. Hasil hitung cepat, bukan hasil resmi.</p></div>
+      <div class="db-aksi">
+        <button class="kecil" data-tab="suara">Input Hasil Suara</button>
+        <button class="kecil ghost" data-tab="calon">Data Calon</button>
+        <button class="kecil ghost" data-segar>Segarkan data</button>
+      </div>
+    </div>
+
+    <div class="db-hero">
+      <div><span>Progres input suara</span><b>${persen(tpsN, tpsM)}%</b><small>${dbAngka(tpsN)} dari ${dbAngka(tpsM)} TPS sudah masuk</small></div>
+      <i class="sx-bar"><i style="width:${persen(tpsN, tpsM)}%"></i></i>
+    </div>
+
+    <div class="db-stat">
+      ${kartu('Kecamatan', dbAngka(D.kecamatan.length), 'terdaftar')}
+      ${kartu('Desa', dbAngka(D.desa.length), `${dbAngka(desaN)} desa selesai`)}
+      ${kartu('Calon Kades', dbAngka(D.calon.length), 'seluruh desa')}
+      ${kartu('TPS masuk', `${dbAngka(tpsN)}<small>/${dbAngka(tpsM)}</small>`, 'sudah diinput')}
+      ${kartu('Suara sah', dbAngka(sahAll), 'seluruh TPS masuk', 'hijau')}
+      ${kartu('Suara tidak sah', dbAngka(tsAll), 'seluruh TPS masuk', 'kuning')}
+    </div>
+
+    <div class="db-dua">
+      <div class="kartu">
+        <h3>Per Kecamatan</h3>
+        <div class="db-tabel">
+          <div class="db-baris db-judul"><span>Kecamatan</span><span>Desa</span><span>TPS</span><span class="db-sah">Suara sah</span><span class="db-sah">Tidak sah</span><span></span></div>
+          ${kecRows.map((r) => `
+          <div class="db-baris">
+            <span><b>${esc(r.k.nama)}</b></span>
+            <span>${r.desaSelesai}/${r.ds.length}</span>
+            <span>${r.n}/${r.m}</span>
+            <span class="db-sah">${dbAngka(r.sah)}</span>
+            <span class="db-sah">${dbAngka(r.ts)}</span>
+            <i class="sx-bar ${r.m && r.n >= r.m ? 'penuh' : ''}"><i style="width:${persen(r.n, r.m)}%"></i></i>
+          </div>`).join('') || '<p class="redup">Belum ada kecamatan.</p>'}
+        </div>
+      </div>
+
+      <div class="db-kolom">
+        <div class="kartu">
+          <h3>Input Terbaru</h3>
+          ${terbaru.map((r) => {
+            const d = namaDesa(r.desaId);
+            return `<div class="db-log"><div><b>${esc(d ? d.nama : '-')}</b> <small>TPS ${esc(r.tps || 1)}</small></div>
+              <small>${new Date(r.waktu).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></div>`;
+          }).join('') || '<p class="redup">Belum ada suara yang masuk.</p>'}
+        </div>
+        <div class="kartu">
+          <h3>Perlu Diperhatikan</h3>
+          ${tanpaCalon.length
+            ? `<p class="db-peringatan">${tanpaCalon.length} desa belum punya calon:</p><p class="redup">${tanpaCalon.slice(0, 8).map((d) => esc(d.nama)).join(', ')}${tanpaCalon.length > 8 ? ', dan lainnya' : ''}</p>`
+            : '<p class="db-aman">Semua desa sudah memiliki data calon.</p>'}
+        </div>
+      </div>
+    </div>`;
+}
+
 /* ---------- Input Hasil Suara (Superadmin) ---------- */
 // Nama fungsi diawali "si" agar tidak bentrok dengan rekap.js
 
@@ -264,14 +357,12 @@ function siBeranda() {
       const desa = siDesaKec(k.id), n = desa.filter(siSelesai).length;
       const tN = desa.reduce((a, d) => a + siTerisi(d), 0), tM = desa.reduce((a, d) => a + siJmlTps(d), 0);
       const status = n === desa.length ? 'penuh' : tN ? 'sebagian' : 'kosong';
-      const ket = n === desa.length ? 'Semua desa sudah diinput' : `${desa.length - n} desa belum selesai`;
-      return `<button class="sx-kartu ${status}" data-skec="${esc(k.id)}">
+      return `<button class="sx-kartu ${status}" data-skec="${esc(k.id)}" title="${desa.length - n} desa belum selesai">
         <span class="sx-ikon">${SI_IKON[status]}</span>
         <span class="sx-teks">
           <span class="sx-label">${esc(k.nama)}</span>
           <span class="sx-besar">${n}<small> / ${desa.length} desa</small></span>
-          <span class="sx-tps"><b>TPS ${tN} / ${tM}</b> diinput</span>
-          <span class="sx-sub">${ket}</span>
+          <span class="sx-tps">TPS ${tN} / ${tM} diinput</span>
         </span>
         <i class="sx-bar"><i style="width:${(n / desa.length) * 100}%"></i></i>
       </button>`;
