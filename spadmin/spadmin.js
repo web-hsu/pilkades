@@ -456,7 +456,7 @@ function akRender() {
           <tbody>${rows.map((r) => `
             <tr>
               <td><b>${esc(r.nama)}</b></td>
-              <td><span class="ak-id">${esc(r.id)}</span></td>
+              <td><span class="ak-id">${esc(String(r.id).toLowerCase())}</span></td>
               <td class="pm-aksi"><button class="kecil" data-akubah="${esc(r.id)}">Perbarui ID Login</button></td>
             </tr>`).join('')}
           </tbody>
@@ -475,10 +475,10 @@ function akBuka(id) {
   el.innerHTML = `
     <form class="pm-modal" data-form="akunKec" autocomplete="off">
       <h3>Perbarui ID Login</h3>
-      <p class="redup">Kecamatan ${esc(r.nama)} &middot; ID saat ini <b>${esc(r.id)}</b></p>
+      <p class="redup">Kecamatan ${esc(r.nama)} &middot; ID saat ini <b>${esc(String(r.id).toLowerCase())}</b></p>
       <input type="hidden" name="id" value="${esc(r.id)}">
-      <label>ID Login baru (4 sampai 20 huruf atau angka, diawali huruf)
-        <input name="idBaru" required minlength="4" maxlength="20" pattern="[A-Za-z][A-Za-z0-9]{3,19}" value="${esc(r.id)}" style="text-transform:uppercase">
+      <label>ID Login baru (4 sampai 20 huruf kecil atau angka, diawali huruf)
+        <input name="idBaru" required minlength="4" maxlength="20" pattern="[a-z][a-z0-9]{3,19}" value="${esc(String(r.id).toLowerCase())}" autocapitalize="none" spellcheck="false">
       </label>
       <button type="button" class="kecil ghost" data-akacak>Buat ID acak</button>
       <p class="redup pm-catatan">ID lama langsung tidak berlaku, dan petugas yang sedang masuk akan keluar otomatis. Bagikan ID baru kepada petugas kecamatan.</p>
@@ -495,12 +495,13 @@ function akBuka(id) {
 function akAcak() {
   const b = new Uint8Array(3);
   crypto.getRandomValues(b);
-  return 'KC' + [...b].map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return 'kc' + [...b].map((n) => n.toString(16).padStart(2, '0')).join('');
 }
 
 async function akSimpan(f) {
   const tombol = f.querySelector('button:not([data-pmtutup]):not([data-akacak])');
   const data = Object.fromEntries(new FormData(f));
+  data.idBaru = String(data.idBaru || '').trim().toLowerCase();
   tombol.disabled = true;
   try {
     await api('ubahIdKecamatan', data);
@@ -925,3 +926,9 @@ document.addEventListener('click', async (e) => {
 
 render();
 if (token) muat().catch((e) => pesan(e.message, true));
+
+// ID Login kecamatan selalu huruf kecil, juga saat diketik
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t && t.name === 'idBaru') { const p = t.selectionStart; t.value = t.value.toLowerCase(); try { t.setSelectionRange(p, p); } catch (_) {} }
+});
