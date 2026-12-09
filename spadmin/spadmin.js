@@ -106,7 +106,7 @@ function keluar() {
   token = null; D = null; tabAktif = 'dashboard'; layarSuara = { nama: 'beranda' }; jdBukaSetup = false;
   sessionStorage.removeItem(KUNCI_TOKEN);
   dataWaktu = 0; sedangMuat = null; fotoSiap = false;
-  pmReset();
+  pmReset(); akReset();
   render();
 }
 
@@ -118,10 +118,10 @@ function render() {
   document.body.classList.toggle('masuk', !!D);
   if (!D) { $('#siapa').textContent = ''; return renderLogin(); }
   const u = D.user;
-  $('#siapa').textContent = `${NAMA_ROLE[u.role]} · ${u.nama}`;
+  $('#siapa').textContent = u.nama === NAMA_ROLE[u.role] ? u.nama : `${NAMA_ROLE[u.role]} · ${u.nama}`;
 
   renderMenu();
-  ({ dashboard: renderDashboard, suara: renderSuara, kec: renderKec, calon: renderCalon, pemilih: pmRender, jadwal: jdRender })[tabAktif]();
+  ({ dashboard: renderDashboard, suara: renderSuara, kec: renderKec, calon: renderCalon, pemilih: pmRender, akun: akRender, jadwal: jdRender })[tabAktif]();
 }
 
 // Menu samping. "Setup Pilkades" membuka daftar submenu di bawahnya.
@@ -134,16 +134,17 @@ function renderMenu() {
     `<button class="jd-grup ${buka ? 'buka' : ''}" data-grup="setup" aria-expanded="${buka}"><span>Setup Pilkades</span><i class="jd-panah" aria-hidden="true"></i></button>` +
     JD_SUBMENU.map(([k, v]) =>
       `<button class="jd-sub ${k === tabAktif ? 'aktif' : ''}" data-tab="${k}" ${buka ? '' : 'hidden'}>${v}</button>`).join('');
-  // Urutan: Dashboard, Setup Pilkades (dengan submenu), Data Calon, Data Pemilih, Input Hasil Suara
-  $('#tab').innerHTML = tombol(['dashboard', 'Dashboard']) + setup + tombol(['calon', 'Data Calon']) + tombol(['pemilih', 'Data Pemilih']) + tombol(['suara', 'Input Hasil Suara']);
+  // Urutan: Dashboard, Setup Pilkades (dengan submenu), Data Calon, Data Pemilih, Input Hasil Suara, Kelola Akun Petugas
+  $('#tab').innerHTML = tombol(['dashboard', 'Dashboard']) + setup + tombol(['calon', 'Data Calon']) + tombol(['pemilih', 'Data Pemilih']) + tombol(['suara', 'Input Hasil Suara']) + tombol(['akun', 'Kelola Akun Petugas']);
 }
 
 function renderLogin() {
   $('#isi').innerHTML = `
-    <form class="kartu" data-form="login">
-      <h2>Masuk Superadmin</h2>
+    <form class="kartu sx-login" data-form="login">
+      <h2><span aria-hidden="true">&#128272;</span> Login Superadmin</h2>
+      <p class="sx-login-info">Masukkan PIN Superadmin untuk mengelola Quick Count Pilkades Serentak.</p>
       <input type="hidden" name="id" value="SUPER">
-      <label>PIN<input name="pin" type="password" required autocomplete="current-password" autofocus></label>
+      <label>PIN<input name="pin" type="password" required autocomplete="current-password" autofocus placeholder="Masukkan PIN"></label>
       <button>Masuk</button>
     </form>`;
 }
@@ -437,6 +438,137 @@ async function pmHapus(id) {
 
 document.addEventListener('mousedown', (e) => { if (e.target.id === 'pmModal') pmTutup(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pmTutup(); });
+
+/* ---------- Kelola Akun Petugas: ID Login & PIN Admin Kecamatan ---------- */
+// Nama fungsi diawali "ak" agar tidak bentrok dengan rekap.js
+
+let akDaftar = null, akGalat = '';
+
+function akReset() { akDaftar = null; akGalat = ''; }
+
+function akRender() {
+  $('#isi').innerHTML = `
+    <div class="sx-kepala"><h2>Kelola Akun Petugas</h2>
+      <p class="redup">ID Login dan PIN Admin Kecamatan untuk masuk di halaman /login. PIN ditampilkan apa adanya, jaga kerahasiaannya.</p></div>
+    <div class="kartu pm-kartu">
+      <div class="pm-kepala"><h3 id="akJudul">Akun Kecamatan</h3></div>
+      <div id="akTabel" class="pm-tabel"></div>
+    </div>`;
+  akGambar();
+  akMuat(); // selalu ambil yang terbaru; daftar lama tetap tampil selagi menunggu
+}
+
+async function akMuat() {
+  akGalat = '';
+  try {
+    akDaftar = await api('daftarAkunKec');
+  } catch (err) {
+    akGalat = err.message;
+  }
+  if (D && tabAktif === 'akun') akGambar();
+}
+
+function akGambar() {
+  const el = $('#akTabel');
+  if (!el) return;
+  if (!akDaftar) {
+    $('#akJudul').textContent = 'Akun Kecamatan';
+    el.innerHTML = akGalat
+      ? `<p class="db-peringatan">${esc(akGalat)}</p><button class="kecil ghost" data-akulang>Coba lagi</button>`
+      : '<p class="redup">Memuat akun kecamatan...</p>';
+    return;
+  }
+  const rows = [...akDaftar].sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
+  $('#akJudul').textContent = `Akun Kecamatan (${rows.length})`;
+  el.innerHTML = rows.length ? `
+    <table class="pm-tbl ak-tbl">
+      <thead><tr><th>Kecamatan</th><th>ID Login</th><th>PIN</th><th></th></tr></thead>
+      <tbody>${rows.map((r) => `
+        <tr>
+          <td><b>${esc(r.nama)}</b></td>
+          <td class="ak-kode">${esc(r.id)}</td>
+          <td>${r.pin ? `<span class="ak-pin">${esc(r.pin)}</span>` : '<span class="redup">Belum ada PIN</span>'}</td>
+          <td class="pm-aksi">
+            ${r.pin ? `<button class="kecil ghost" data-aksalin="${esc(r.id)}">Salin</button>` : ''}
+            <button class="kecil" data-akubah="${esc(r.id)}">${r.pin ? 'Ubah PIN' : 'Buat PIN'}</button>
+            ${r.pin ? `<button class="kecil bahaya" data-akhapus="${esc(r.id)}">Hapus</button>` : ''}
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>` : '<p class="redup">Belum ada kecamatan.</p>';
+}
+
+function akBuka(id) {
+  pmTutup();
+  const r = (akDaftar || []).find((x) => x.id === id);
+  if (!r) return;
+  const el = document.createElement('div');
+  el.id = 'pmModal';
+  el.className = 'pm-lapis';
+  el.innerHTML = `
+    <form class="pm-modal" data-form="akunKec" autocomplete="off">
+      <h3>${r.pin ? 'Ubah PIN' : 'Buat PIN'}</h3>
+      <p class="redup">Kecamatan ${esc(r.nama)} &middot; ID Login <b>${esc(r.id)}</b></p>
+      <input type="hidden" name="id" value="${esc(r.id)}">
+      <label>PIN baru (4 sampai 12 huruf atau angka)
+        <input name="pin" required maxlength="12" minlength="4" pattern="[A-Za-z0-9]{4,12}" value="${esc(r.pin)}">
+      </label>
+      <button type="button" class="kecil ghost" data-akacak>Buat PIN acak</button>
+      <p class="redup pm-catatan">Setelah PIN diganti, kecamatan ini yang sedang masuk akan keluar otomatis dan harus masuk lagi dengan PIN baru.</p>
+      <p class="db-peringatan" id="pmGalatForm" hidden></p>
+      <div class="pm-aksi-form"><button type="button" class="ghost" data-pmtutup>Batal</button><button>Simpan</button></div>
+    </form>`;
+  document.body.appendChild(el);
+  const i = el.querySelector('input[name="pin"]');
+  i.focus();
+  i.select();
+}
+
+// 6 angka acak dari pengacak bawaan peramban
+function akAcak() {
+  const a = new Uint32Array(6);
+  crypto.getRandomValues(a);
+  return [...a].map((n) => n % 10).join('');
+}
+
+async function akSimpan(f) {
+  const tombol = f.querySelector('button:not([data-pmtutup]):not([data-akacak])');
+  const data = Object.fromEntries(new FormData(f));
+  tombol.disabled = true;
+  try {
+    await api('ubahPinKecamatan', data);
+    pmTutup();
+    await akMuat();
+    pesan('PIN tersimpan');
+  } catch (err) {
+    const g = document.getElementById('pmGalatForm');
+    if (g) { g.textContent = err.message; g.hidden = false; } else pesan(err.message, true);
+    tombol.disabled = false;
+  }
+}
+
+async function akHapus(id) {
+  const r = (akDaftar || []).find((x) => x.id === id);
+  if (!r || !confirm(`Hapus PIN kecamatan ${r.nama}?\n\nSetelah dihapus, kecamatan ini masuk hanya dengan ID Login.`)) return;
+  try {
+    await api('hapusPinKecamatan', { id });
+    await akMuat();
+    pesan('PIN dihapus');
+  } catch (err) {
+    pesan(err.message, true);
+  }
+}
+
+async function akSalin(id) {
+  const r = (akDaftar || []).find((x) => x.id === id);
+  if (!r) return;
+  try {
+    await navigator.clipboard.writeText(r.pin);
+    pesan('PIN disalin');
+  } catch (err) {
+    pesan('Tidak bisa menyalin, salin manual dari tabel', true);
+  }
+}
 
 /* ---------- Setup Pilkades: Jadwal Pilkades ---------- */
 // Nama fungsi diawali "jd" agar tidak bentrok dengan rekap.js
@@ -780,6 +912,7 @@ document.addEventListener('submit', async (e) => {
   if (aksi === 'inputSuara') return simpanInput(f);
   if (aksi === 'desaPilkades') return kcSimpan(f);
   if (aksi === 'pemilih') return pmSimpan(f);
+  if (aksi === 'akunKec') return akSimpan(f);
   const tombol = f.querySelector('button');
   const data = Object.fromEntries(new FormData(f));
   tombol.disabled = true;
@@ -820,6 +953,11 @@ document.addEventListener('click', async (e) => {
     else if (b.id === 'burger') document.body.classList.toggle('menu-buka');
     else if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
     else if ('segar' in b.dataset) { await muat(); pesan('Data diperbarui'); }
+    else if (b.dataset.akubah) akBuka(b.dataset.akubah);
+    else if (b.dataset.akhapus) await akHapus(b.dataset.akhapus);
+    else if (b.dataset.aksalin) await akSalin(b.dataset.aksalin);
+    else if ('akacak' in b.dataset) { const i = document.querySelector('#pmModal input[name="pin"]'); if (i) { i.value = akAcak(); i.focus(); } }
+    else if ('akulang' in b.dataset) { akGalat = ''; akGambar(); akMuat(); }
     else if ('pmtambah' in b.dataset) pmBuka();
     else if (b.dataset.pmubah) pmBuka(b.dataset.pmubah);
     else if (b.dataset.pmhapus) await pmHapus(b.dataset.pmhapus);
@@ -841,6 +979,12 @@ document.addEventListener('click', async (e) => {
     pesan(err.message, true);
   }
 });
+
+// Menu samping versi HP mulai tepat di bawah header, berapa pun tingginya
+const headerAtas = document.querySelector('body > header');
+if (window.ResizeObserver && headerAtas) {
+  new ResizeObserver(() => document.documentElement.style.setProperty('--tinggi-header', headerAtas.offsetHeight + 'px')).observe(headerAtas);
+}
 
 render();
 if (token) muat().catch((e) => pesan(e.message, true));
