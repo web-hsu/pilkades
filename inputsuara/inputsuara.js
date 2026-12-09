@@ -121,14 +121,26 @@ function renderDesa() {
 const angkaInput = (nama, label, val) =>
   `<label>${label}<input name="${esc(nama)}" type="number" inputmode="numeric" min="0" step="1" required value="${val ?? ''}"></label>`;
 
-// Satu TPS: bila sudah ada suara tampil sebagai angka (tombol Edit Data), bila belum / sedang diedit tampil sebagai kolom isian
+// Tiga tombol sejajar: Simpan | Edit | Kosongkan
+function tombolAksi(n, mode) {
+  // mode: 'baru' (belum ada data), 'lihat' (data tersimpan, hanya baca), 'edit' (sedang mengedit data tersimpan)
+  const simpan = mode === 'lihat'
+    ? '<button type="button" class="b-simpan" disabled>Simpan</button>'
+    : '<button class="b-simpan">Simpan</button>';
+  const edit = mode === 'edit'
+    ? `<button type="button" class="b-edit" data-batal="${n}">Batal</button>`
+    : `<button type="button" class="b-edit" data-edit="${n}">Edit</button>`;
+  const kosong = `<button type="button" class="b-kosong" data-kosong="${n}">Kosongkan</button>`;
+  return `<div class="aksi-form tiga">${simpan}${edit}${kosong}</div>`;
+}
+
+// Satu TPS: bila sudah ada suara tampil sebagai angka, bila belum / sedang diedit tampil sebagai kolom isian
 function formTps(d, calon, n, banyak) {
   const lama = suaraTps(d, n);
   const judul = banyak
     ? `<h3>TPS ${n}${lama ? ' <span class="lencana ok">Sudah diinput</span>' : ''}</h3>`
     : (lama ? '<p><span class="lencana ok">Sudah diinput</span></p>' : '');
   const waktu = lama ? `<p class="redup">Diinput ${esc(new Date(lama.waktu).toLocaleString('id-ID'))}</p>` : '';
-  const sufiks = banyak ? ' TPS ' + n : '';
 
   if (lama && !sedangEdit.has(n)) {
     const sah = jumlah(calon.map((c) => lama.suara[c.id] || 0));
@@ -139,7 +151,7 @@ function formTps(d, calon, n, banyak) {
         <li class="sub"><span class="nm">Suara tidak sah</span><b>${ang(lama.tidakSah || 0)}</b></li>
         <li class="total"><span class="nm">Total suara masuk</span><b>${ang(sah + Number(lama.tidakSah || 0))}</b></li>
       </ul>
-      <button type="button" data-edit="${n}">Edit Data${sufiks}</button>
+      ${tombolAksi(n, 'lihat')}
     </section>`;
   }
   return `<form class="kartu" data-form="simpan" data-tps="${n}">
@@ -147,10 +159,7 @@ function formTps(d, calon, n, banyak) {
     ${lama ? '<p class="redup">Sedang mengedit. Angka lama akan diganti setelah disimpan.</p>' : ''}
     ${calon.map((c) => angkaInput(c.id, `<span class="nomor">${esc(c.noUrut)}</span><span class="nm">${esc(c.nama)}</span>`, lama?.suara[c.id])).join('')}
     ${angkaInput('tidakSah', '<span class="nm">Suara tidak sah</span>', lama?.tidakSah)}
-    <div class="aksi-form">
-      <button>${lama ? 'Perbarui' : 'Simpan'} Suara${sufiks}</button>
-      ${lama ? `<button type="button" class="ghost" data-batal="${n}">Batal</button>` : ''}
-    </div>
+    ${tombolAksi(n, lama ? 'edit' : 'baru')}
   </form>`;
 }
 
@@ -218,12 +227,29 @@ document.addEventListener('click', (e) => {
   if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
   else if ('beranda' in b.dataset) { layar = { nama: 'beranda' }; render(); }
   else if (b.dataset.kec) { layar = { nama: 'desa', kec: b.dataset.kec }; render(); }
-  else if (b.dataset.edit || b.dataset.batal) {   // buka / tutup mode edit satu TPS
-    const n = Number(b.dataset.edit || b.dataset.batal);
-    if (b.dataset.edit) sedangEdit.add(n); else sedangEdit.delete(n);
+  else if (b.dataset.edit || b.dataset.batal || b.dataset.kosong) {
+    const n = Number(b.dataset.edit || b.dataset.batal || b.dataset.kosong);
     const d = D.desa.find((x) => x.id === layar.desa);
-    const el = document.querySelector(`#isi [data-tps="${n}"]`);
-    if (el && d) el.outerHTML = kartuTps(d, n);
+    const ada = d && suaraTps(d, n);
+    const ambil = () => document.querySelector(`#isi [data-tps="${n}"]`);
+
+    if (b.dataset.edit && !ada) {            // belum ada data: langsung fokus ke isian pertama
+      ambil()?.querySelector('input')?.focus();
+      return;
+    }
+    if (b.dataset.edit) sedangEdit.add(n);
+    if (b.dataset.batal) sedangEdit.delete(n);
+    if (b.dataset.kosong && ada) sedangEdit.add(n);   // data tersimpan: buka mode isian dulu
+
+    if ((b.dataset.edit || b.dataset.batal || (b.dataset.kosong && ada)) && ambil() && d) {
+      ambil().outerHTML = kartuTps(d, n);
+    }
+    if (b.dataset.kosong) {                  // kosongkan semua kolom isian TPS ini
+      const el = ambil();
+      el?.querySelectorAll('input').forEach((i) => (i.value = ''));
+      el?.querySelector('input')?.focus();
+      if (ada) pesan(`Isian TPS ${n} dikosongkan. Isi ulang lalu tekan Simpan.`);
+    }
   }
   else if (b.dataset.desa) { layar = { nama: 'form', desa: b.dataset.desa }; render(); }
 });

@@ -128,3 +128,19 @@
 .inputsuara form[data-form="simpan"] input[type=number]:hover { border-color:#4f6f9f; }
 .inputsuara form[data-form="simpan"] input[type=number]:focus { border-color:#0e4a9a; background:#fff; outline:3px solid #0e4a9a33; outline-offset:0; }
 .inputsuara form[data-form="simpan"].kartu, .inputsuara .hasil-tps { border-color:#b9cbe3; }
+
+/* v32: tiga tombol sejajar satu baris dengan warna berbeda */
+.inputsuara .aksi-form.tiga { display:flex; flex-wrap:nowrap; gap:8px; margin-top:12px; }
+.inputsuara .aksi-form.tiga button {
+  flex:1 1 0; min-width:0; margin:0; padding:11px 6px; font-size:15px; font-weight:700;
+  white-space:nowrap; color:#fff; border:0; border-radius:12px; cursor:pointer;
+}
+.inputsuara .aksi-form.tiga .b-simpan  { background:#0c7a69; }   /* hijau */
+.inputsuara .aksi-form.tiga .b-edit    { background:#0e4a9a; }   /* biru */
+.inputsuara .aksi-form.tiga .b-kosong  { background:#c0392b; }   /* merah */
+.inputsuara .aksi-form.tiga button:hover:not(:disabled) { filter:brightness(1.1); }
+.inputsuara .aksi-form.tiga button:disabled { opacity:.45; cursor:not-allowed; }
+@media (max-width:600px) {
+  .inputsuara .aksi-form.tiga { gap:6px; }
+  .inputsuara .aksi-form.tiga button { font-size:14px; padding:11px 4px; }
+}
