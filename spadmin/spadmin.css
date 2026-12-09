@@ -168,3 +168,7 @@
 .kc-baris.mati .kc-cek span { color:var(--redup); }
 .kc-baris + button, form[data-form="desaPilkades"] > button { margin-top:6px; }
 @media (max-width:600px) { .kc-baris { grid-template-columns:minmax(0,1fr) 110px; } }
+
+/* Header tetap terlihat saat halaman di-scroll (di bawah menu samping versi seluler, z-index 20) */
+body > header { position:sticky; top:0; z-index:15; }
+@media (max-width:768px) { .badan nav#tab { top:70px; } }
