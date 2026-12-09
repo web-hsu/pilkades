@@ -550,3 +550,21 @@ body.publik { --jarak:clamp(6px,1.3vh,12px); --sisi:clamp(8px,1.2vw,16px); }
     linear-gradient(115deg,transparent 60%,#ffffff14 60.2% 64%,transparent 64.2%),
     linear-gradient(90deg,#3a86d9,#1d86b0 42%,var(--hijau) 78%,var(--teal2));
 }
+
+/* v37: kendali manual dashboard publik (pilih kecamatan, panah, geser) */
+.publik main#isi { touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; }
+.publik .judul-kec h2 { min-width:0; }
+.pilih-kec { position:relative; display:inline-block; max-width:100%; margin:0; font:inherit; }
+.pilih-kec::after { content:"\25BE"; position:absolute; right:0; top:50%; transform:translateY(-50%); color:var(--emas); pointer-events:none; font-size:.8em; }
+.pilih-kec select { display:block; width:auto; max-width:100%; margin:0; padding:2px 1.2em 2px 0; border:0; border-radius:0; background:transparent; color:#fff; font:inherit; font-weight:700; line-height:1.25; cursor:pointer; -webkit-appearance:none; appearance:none; field-sizing:content; text-overflow:ellipsis; }
+.pilih-kec select:focus { outline:2px solid var(--emas); outline-offset:2px; border-radius:6px; }
+.pilih-kec select option { color:#17211d; background:#fff; font-weight:600; }
+.judul-kec .nav-geser { display:flex; gap:8px; flex-shrink:0; }
+.judul-kec .nav-geser button { display:grid; place-items:center; width:clamp(30px,4.4vh,44px); height:clamp(30px,4.4vh,44px); padding:0; border-radius:50%; background:#ffffff2e; color:#fff; font-size:clamp(20px,3.2vh,32px); line-height:1; }
+.judul-kec .nav-geser button:hover { background:#ffffff59; }
+.judul-kec .nav-geser button:active { background:var(--emas); color:var(--biru); }
+@media (max-width:600px) {
+  .judul-kec .urutan { font-size:11px; }
+  .judul-kec .nav-geser { gap:6px; }
+  .judul-kec .nav-geser button { width:30px; height:30px; font-size:20px; }
+}

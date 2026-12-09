@@ -83,7 +83,10 @@ function tampilKecamatan() {
   const awal = halaman * perHalaman();
   const tampil = desa.slice(awal, awal + perHalaman());
   const urutan = tampil.length > 1 ? `${awal + 1}\u2013${awal + tampil.length}` : awal + 1;
-  judul.innerHTML = `<div class="judul-kec">${IKON.lokasi}<h2>Kecamatan ${esc(k.nama)}</h2><span class="urutan">Desa ${urutan} dari ${desa.length}</span></div>`;
+  const opsi = daftar.map((x) => `<option value="${esc(x.id)}"${x.id === k.id ? ' selected' : ''}>Kecamatan ${esc(x.nama)}</option>`).join('');
+  judul.innerHTML = `<div class="judul-kec">${IKON.lokasi}<h2><label class="pilih-kec"><select id="pilihKec" aria-label="Pilih kecamatan">${opsi}</select></label></h2>
+    <span class="urutan">Desa ${urutan} dari ${desa.length}</span>
+    <span class="nav-geser"><button type="button" data-geser="-1" aria-label="Desa sebelumnya">&lsaquo;</button><button type="button" data-geser="1" aria-label="Desa berikutnya">&rsaquo;</button></span></div>`;
   isi.innerHTML = `
     <div class="grid">${tampil.map((d) => kartuDesa(dataDesa(d), true)).join('')}</div>`;
   sesuaikanSkala();
@@ -120,14 +123,14 @@ let tayang = -JEDA_TRANSISI, sebelumnya = 0, disentuh = false, bergeser = false;
 const kurangiGerak = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Pergantian tampilan (kelompok desa maupun kecamatan) memakai gerakan yang sama:
-// tampilan lama keluar ke kiri, tampilan baru masuk dari kanan.
+// tampilan lama keluar ke kiri, tampilan baru masuk dari kanan (arah -1 = kebalikannya, untuk geser mundur).
 // Pada pergantian kecamatan, judul ikut bergeser bersama kartu desa.
-function geser(ganti, denganJudul) {
+function geser(ganti, denganJudul, arah = 1) {
   if (kurangiGerak || !isi.animate) { ganti(); tayang = 0; return; }
   bergeser = true;
   const target = denganJudul ? [judul, isi] : [isi];
-  const KELUAR = [{ transform: 'none', opacity: 1 }, { transform: 'translateX(-100vw)', opacity: 0 }];
-  const MASUK = [{ transform: 'translateX(100vw)', opacity: 0 }, { transform: 'none', opacity: 1 }];
+  const KELUAR = [{ transform: 'none', opacity: 1 }, { transform: `translateX(${-100 * arah}vw)`, opacity: 0 }];
+  const MASUK = [{ transform: `translateX(${100 * arah}vw)`, opacity: 0 }, { transform: 'none', opacity: 1 }];
   const keluar = target.map((el) => el.animate(KELUAR, { duration: LAMA_GESER, easing: 'ease-in', fill: 'forwards' }));
   keluar[0].onfinish = () => {
     ganti();
@@ -137,31 +140,71 @@ function geser(ganti, denganJudul) {
   };
 }
 
-function berikutnya() {
+// arah 1 = maju, -1 = mundur. Melewati batas kecamatan pindah ke kecamatan sebelah.
+function berikutnya(arah = 1) {
   const daftar = kecPeserta();
-  if (!daftar.length) return;
-  if (halaman + 1 < jumlahHalaman(kecAktif)) {
-    geser(() => { halaman++; tampilKecamatan(); });
+  if (!daftar.length || bergeser) return;
+  const maks = jumlahHalaman(kecAktif) - 1;
+  const h = halaman + arah;
+  if (h >= 0 && h <= maks) {
+    geser(() => { halaman = h; tampilKecamatan(); }, false, arah);
   } else if (daftar.length > 1) {
     const i = daftar.findIndex((k) => k.id === kecAktif);
     geser(() => {
-      kecAktif = daftar[(i + 1) % daftar.length].id;
-      halaman = 0;
+      kecAktif = daftar[(i + arah + daftar.length) % daftar.length].id;
+      halaman = arah > 0 ? 0 : jumlahHalaman(kecAktif) - 1;
       tampilKecamatan();
-    }, true);
-  } else if (halaman > 0) {
-    geser(() => { halaman = 0; tampilKecamatan(); });
+    }, true, arah);
+  } else if (halaman !== (arah > 0 ? 0 : maks)) {
+    geser(() => { halaman = arah > 0 ? 0 : maks; tampilKecamatan(); }, false, arah);
   } else {
     tayang = 0; // hanya satu kelompok: tidak perlu bergerak
   }
 }
+
+// ---- Kendali manual: pilih kecamatan, tombol panah, geser jari/mouse, tombol keyboard ----
+// Setelah ada kendali manual, pergantian otomatis menunggu JEDA_MANUAL detik dulu.
+const JEDA_MANUAL = 20;
+let lamaTunggu = LAMA_TAMPIL;
+const manual = (fn) => { fn(); lamaTunggu = JEDA_MANUAL; };
+
+function pilihKec(id) {
+  const daftar = kecPeserta();
+  const dari = daftar.findIndex((k) => k.id === kecAktif), ke = daftar.findIndex((k) => k.id === id);
+  if (ke < 0 || id === kecAktif) return;
+  if (bergeser) { tampilKecamatan(); return; }
+  geser(() => { kecAktif = id; halaman = 0; tampilKecamatan(); }, true, ke > dari ? 1 : -1);
+}
+
+judul.addEventListener('change', (e) => {
+  if (e.target.id === 'pilihKec') manual(() => pilihKec(e.target.value));
+});
+judul.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-geser]');
+  if (t) manual(() => berikutnya(Number(t.dataset.geser)));
+});
+
+// geser ke kiri = desa berikutnya, geser ke kanan = sebelumnya (jari maupun mouse)
+let tekan = null;
+isi.addEventListener('pointerdown', (e) => { tekan = { x: e.clientX, y: e.clientY }; });
+isi.addEventListener('pointercancel', () => { tekan = null; });
+isi.addEventListener('pointerup', (e) => {
+  if (!tekan) return;
+  const dx = e.clientX - tekan.x, dy = e.clientY - tekan.y;
+  tekan = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) manual(() => berikutnya(dx < 0 ? 1 : -1));
+});
+addEventListener('keydown', (e) => {
+  if (e.target.id === 'pilihKec' || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+  manual(() => berikutnya(e.key === 'ArrowRight' ? 1 : -1));
+});
 
 function putar(saatIni) {
   const dt = Math.min((saatIni - sebelumnya) / 1000, 0.1);
   sebelumnya = saatIni;
   if (!disentuh && !bergeser && D) {
     tayang += dt;
-    if (tayang >= LAMA_TAMPIL) { tayang = 0; berikutnya(); }
+    if (tayang >= lamaTunggu) { tayang = 0; lamaTunggu = LAMA_TAMPIL; berikutnya(1); }
   }
   requestAnimationFrame(putar);
 }
@@ -211,7 +254,7 @@ async function muatPublik() {
     D = j.data;
     perbaruiBerita();
     tampilRingkasan();
-    tampilKecamatan();
+    if (document.activeElement?.id !== 'pilihKec') tampilKecamatan();
     // Foto dimuat di latar belakang: kartu tampil dulu (inisial), foto menyusul. Foto kecamatan yang sedang tampil didahulukan.
     muatFoto(gantiFoto, (c) => desaKec(kecAktif).some((d) => d.id === c.desaId)).catch(() => {});
     document.querySelector('#jamUpdate').textContent = new Date()
