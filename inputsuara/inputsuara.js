@@ -53,6 +53,7 @@ function render() {
   $('#keluar').hidden = !D;
   if (layar.nama !== 'form') sedangEdit.clear();
   window.scrollTo(0, 0);
+  $('#isi').scrollTop = 0; // yang bergulir kini area isi, bukan halaman
   const dF = D && layar.nama === 'form' && D.desa.find((x) => x.id === layar.desa);
   $('#isi').className = D && (layar.nama !== 'form' || (dF && jmlTps(dF) > 1)) ? 'lebar' : '';
   if (!D) return renderLogin();
@@ -63,9 +64,10 @@ function render() {
 
 function renderLogin() {
   $('#isi').innerHTML = `
-    <form class="kartu" data-form="login">
-      <h2>Masuk</h2>
-      <label>Password<input name="pin" type="password" required autocomplete="current-password" autofocus></label>
+    <form class="kartu sx-login" data-form="login">
+      <h2><span aria-hidden="true">&#128272;</span> Login Input Suara</h2>
+      <p class="sx-login-info">Masukkan password untuk mengisi hasil suara Pilkades Serentak.</p>
+      <label>Password<input name="pin" type="password" required autocomplete="current-password" autofocus placeholder="Masukkan password"></label>
       <button>Masuk</button>
     </form>`;
 }
