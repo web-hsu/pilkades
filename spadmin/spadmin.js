@@ -160,11 +160,13 @@ function baris(judul, ket, id, hapus) {
 }
 
 function renderKec() {
-  const kelola =
-    form('tambahKecamatan', 'Tambah Kecamatan', '<label>Nama kecamatan<input name="nama" required></label>' + inputPin) +
-    daftar('Daftar Kecamatan', D.kecamatan.map((k) =>
-      baris(k.nama, `ID Login: <b>${k.id}</b>`, k.id, 'hapusKecamatan')));
-  if (!D.kecamatan.length) { $('#isi').innerHTML = kelola; return; }
+  // Kecamatan sudah lengkap; form Tambah Kecamatan hanya muncul bila belum ada satu pun
+  if (!D.kecamatan.length) {
+    $('#isi').innerHTML = form('tambahKecamatan', 'Tambah Kecamatan', '<label>Nama kecamatan<input name="nama" required></label>' + inputPin);
+    return;
+  }
+  const kelola = daftar('Daftar Kecamatan', D.kecamatan.map((k) =>
+    baris(k.nama, `ID Login: <b>${k.id}</b>`, k.id, 'hapusKecamatan')));
 
   if (!D.kecamatan.some((k) => k.id === kcPilih)) kcPilih = D.kecamatan[0].id;
   const desa = D.desaSemua.filter((d) => d.kecId === kcPilih);
@@ -172,6 +174,13 @@ function renderKec() {
     `<option value="${esc(k.id)}" ${k.id === kcPilih ? 'selected' : ''}>${esc(k.nama)}</option>`).join('');
   const ikutN = desa.filter(kcIkut).length;
   const tpsN = desa.filter(kcIkut).reduce((a, d) => a + siJmlTps(d), 0);
+  const kNama = D.kecamatan.find((k) => k.id === kcPilih).nama;
+  const tambahDesa = form('tambahDesaSuper', 'Tambah Desa', `
+    <p class="redup">Desa baru ditambahkan ke Kecamatan ${esc(kNama)} dan langsung ikut Pilkades.</p>
+    <input type="hidden" name="kecId" value="${esc(kcPilih)}">
+    <label>Nama desa<input name="nama" required></label>
+    <label>Jenis<select name="jenis"><option value="Serentak">Serentak</option><option value="PAW">PAW (Pergantian Antar Waktu)</option></select></label>
+    <label>Jumlah TPS<input name="jmlTps" type="number" inputmode="numeric" min="1" step="1" required value="1"></label>`);
 
   $('#isi').innerHTML = `
     <div class="kartu">
@@ -192,7 +201,7 @@ function renderKec() {
         </div>`;
       }).join('') || '<p class="redup">Belum ada desa di kecamatan ini. Desa ditambahkan oleh Admin Kecamatan.</p>'}
       ${desa.length ? '<button>Simpan</button>' : ''}
-    </form>` + kelola;
+    </form>` + tambahDesa + kelola;
 }
 
 async function kcSimpan(f) {
