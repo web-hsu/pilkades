@@ -223,3 +223,34 @@ body.inputsuara main#isi > .sx-login { width:100%; max-width:380px; margin:clamp
 .kartu-kec .tps b { color:var(--aksen); }
 .kartu-kec .garis { background:var(--bar-bg); }
 .kartu-kec .garis i { background:var(--aksen); }
+
+/* v36: warna diseimbangkan: dasar halaman lembut, bilah ringkasan tegas (biru ke hijau seperti header dan dashboard), kartu putih bernuansa dengan aksen status */
+body.inputsuara { background:linear-gradient(160deg,#e2ecf8 0%,#e7f2f4 55%,#e3f1ea 100%) fixed; }
+
+.inputsuara .ringkas {
+  color:#fff; border:0; border-radius:18px; padding:14px 22px;
+  background:linear-gradient(135deg,#0d4f8f,#0f7a68);
+  box-shadow:0 4px 14px #0d4f8f33;
+}
+.inputsuara .ringkas b { color:#ffd23f; font-weight:800; }
+.inputsuara .ringkas small { color:#ffffffd9; }
+
+.kartu-kec {
+  --aksen:#2f7be0; --ikon-bg:#e1ecfc; --fg:#12304a; --fg2:#4a6275; --bar-bg:#d6e3f1; --bayang:#0d4f8f1f;
+  background:linear-gradient(145deg,#ffffff 30%,#e8f1fb);
+  border:1px solid #d3e3f0; border-top:4px solid var(--aksen);
+  box-shadow:0 2px 10px var(--bayang);
+}
+.kartu-kec.sebagian {
+  --aksen:#0f8f8a; --ikon-bg:#d8f0ee; --fg:#0f3b3b; --fg2:#466663; --bar-bg:#cfe6e4; --bayang:#0f8f8a24;
+  background:linear-gradient(145deg,#ffffff 30%,#e2f4f2); border-color:#cfe6e4;
+}
+.kartu-kec.penuh {
+  --aksen:#1f9d55; --ikon-bg:#d9f1e1; --fg:#10391f; --fg2:#466a52; --bar-bg:#cfe8d8; --bayang:#1f9d5526;
+  background:linear-gradient(145deg,#ffffff 30%,#e0f4e7); border-color:#cfe8d8;
+}
+.kartu-kec { border-top-color:var(--aksen); }
+.kartu-kec:hover { transform:translateY(-3px); box-shadow:0 8px 18px var(--bayang); }
+.kartu-kec .ikon { background:var(--ikon-bg); box-shadow:none; }
+.kartu-kec .garis { background:var(--bar-bg); }
+.kartu-kec .garis i { background:linear-gradient(90deg,var(--aksen),#14a68a); }
