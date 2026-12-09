@@ -198,20 +198,14 @@ body > header { position:sticky; top:0; z-index:15; }
 @media (max-width:600px) { .pm-modal { padding:18px; border-radius:20px; } }
 
 /* Menu Kelola Akun Petugas */
-.ak-tbl { min-width:560px; }
-.ak-kode { font-family:ui-monospace,Consolas,monospace; font-size:13px; color:var(--redup); }
-.ak-pin { display:inline-block; padding:4px 12px; font-family:ui-monospace,Consolas,monospace; font-size:17px; font-weight:700; letter-spacing:.12em; color:#0a2a5e; background:#eef4ff; border:1px solid #cfdcf5; border-radius:10px; }
+.ak-tbl { min-width:520px; }
+.ak-id { display:inline-block; padding:4px 12px; font-family:ui-monospace,Consolas,monospace; font-size:16px; font-weight:700; letter-spacing:.06em; color:#0a2a5e; background:#eef4ff; border:1px solid #cfdcf5; border-radius:10px; }
 .pm-modal [data-akacak] { margin:0 0 4px; }
 
-/* Halaman login Superadmin: kartu kecil di tengah, minimalis */
-.sx-login { width:100%; max-width:380px; margin:32px auto 0; padding:22px; border-radius:18px; box-shadow:0 2px 10px #0f2a4a14; }
-.sx-login h2 { display:flex; align-items:center; gap:8px; margin:0 0 12px; font-size:20px; }
-.sx-login-info { margin:0 0 14px; padding:11px 14px; font-size:13px; line-height:1.45; color:#27358f; background:#dbe8ff; border-radius:12px; }
-.sx-login label { display:block; margin:0 0 12px; font-size:13px; font-weight:700; }
-.sx-login label input { display:block; width:100%; margin:6px 0 0; padding:11px 14px; font-size:15px; font-weight:400; border:2px solid #e2e6ee; border-radius:12px; background:#fff; }
-.sx-login label input:focus { border-color:var(--utama); outline:0; box-shadow:0 0 0 3px #0c7a6933; }
-.sx-login > button { display:block; width:100%; margin:0; padding:11px; font-size:16px; font-weight:700; border-radius:12px; }
-@media (max-width:600px) { .sx-login { max-width:none; margin-top:16px; padding:18px; } }
+/* Tabel: nama dan isian rata kiri, tombol aksi tetap di ujung kanan */
+body.sa .pm-tbl th, body.sa .pm-tbl td { text-align:left; }
+body.sa .pm-tbl td b { display:block; color:#17211d; text-align:left; }
+body.sa .pm-tbl th.pm-aksi, body.sa .pm-tbl td.pm-aksi { text-align:right; }
 
 /* Header dan footer disamakan dengan dashboard publik (logo, warna, dan keterangan) */
 body.sa { --emas:#ffcc1f; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }

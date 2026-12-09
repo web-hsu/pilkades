@@ -106,7 +106,7 @@ function keluar() {
   token = null; D = null; tabAktif = 'dashboard'; layarSuara = { nama: 'beranda' }; jdBukaSetup = false;
   sessionStorage.removeItem(KUNCI_TOKEN);
   dataWaktu = 0; sedangMuat = null; fotoSiap = false;
-  pmReset(); akReset();
+  pmReset();
   render();
 }
 
@@ -439,96 +439,62 @@ async function pmHapus(id) {
 document.addEventListener('mousedown', (e) => { if (e.target.id === 'pmModal') pmTutup(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') pmTutup(); });
 
-/* ---------- Kelola Akun Petugas: ID Login & PIN Admin Kecamatan ---------- */
+/* ---------- Kelola Akun Petugas: ID Login Admin Kecamatan ---------- */
 // Nama fungsi diawali "ak" agar tidak bentrok dengan rekap.js
 
-let akDaftar = null, akGalat = '';
-
-function akReset() { akDaftar = null; akGalat = ''; }
-
 function akRender() {
+  const rows = [...D.kecamatan].sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
   $('#isi').innerHTML = `
     <div class="sx-kepala"><h2>Kelola Akun Petugas</h2>
-      <p class="redup">ID Login dan PIN Admin Kecamatan untuk masuk di halaman /login. PIN ditampilkan apa adanya, jaga kerahasiaannya.</p></div>
+      <p class="redup">Petugas kecamatan masuk di halaman /login hanya dengan ID Login. Perbarui ID Login bila perlu; ID lama langsung tidak berlaku.</p></div>
     <div class="kartu pm-kartu">
-      <div class="pm-kepala"><h3 id="akJudul">Akun Kecamatan</h3></div>
-      <div id="akTabel" class="pm-tabel"></div>
+      <div class="pm-kepala"><h3>Akun Kecamatan (${rows.length})</h3></div>
+      <div class="pm-tabel">${rows.length ? `
+        <table class="pm-tbl ak-tbl">
+          <thead><tr><th>Kecamatan</th><th>ID Login</th><th></th></tr></thead>
+          <tbody>${rows.map((r) => `
+            <tr>
+              <td><b>${esc(r.nama)}</b></td>
+              <td><span class="ak-id">${esc(r.id)}</span></td>
+              <td class="pm-aksi"><button class="kecil" data-akubah="${esc(r.id)}">Perbarui ID Login</button></td>
+            </tr>`).join('')}
+          </tbody>
+        </table>` : '<p class="redup">Belum ada kecamatan.</p>'}
+      </div>
     </div>`;
-  akGambar();
-  akMuat(); // selalu ambil yang terbaru; daftar lama tetap tampil selagi menunggu
-}
-
-async function akMuat() {
-  akGalat = '';
-  try {
-    akDaftar = await api('daftarAkunKec');
-  } catch (err) {
-    akGalat = err.message;
-  }
-  if (D && tabAktif === 'akun') akGambar();
-}
-
-function akGambar() {
-  const el = $('#akTabel');
-  if (!el) return;
-  if (!akDaftar) {
-    $('#akJudul').textContent = 'Akun Kecamatan';
-    el.innerHTML = akGalat
-      ? `<p class="db-peringatan">${esc(akGalat)}</p><button class="kecil ghost" data-akulang>Coba lagi</button>`
-      : '<p class="redup">Memuat akun kecamatan...</p>';
-    return;
-  }
-  const rows = [...akDaftar].sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
-  $('#akJudul').textContent = `Akun Kecamatan (${rows.length})`;
-  el.innerHTML = rows.length ? `
-    <table class="pm-tbl ak-tbl">
-      <thead><tr><th>Kecamatan</th><th>ID Login</th><th>PIN</th><th></th></tr></thead>
-      <tbody>${rows.map((r) => `
-        <tr>
-          <td><b>${esc(r.nama)}</b></td>
-          <td class="ak-kode">${esc(r.id)}</td>
-          <td>${r.pin ? `<span class="ak-pin">${esc(r.pin)}</span>` : '<span class="redup">Belum ada PIN</span>'}</td>
-          <td class="pm-aksi">
-            ${r.pin ? `<button class="kecil ghost" data-aksalin="${esc(r.id)}">Salin</button>` : ''}
-            <button class="kecil" data-akubah="${esc(r.id)}">${r.pin ? 'Ubah PIN' : 'Buat PIN'}</button>
-            ${r.pin ? `<button class="kecil bahaya" data-akhapus="${esc(r.id)}">Hapus</button>` : ''}
-          </td>
-        </tr>`).join('')}
-      </tbody>
-    </table>` : '<p class="redup">Belum ada kecamatan.</p>';
 }
 
 function akBuka(id) {
   pmTutup();
-  const r = (akDaftar || []).find((x) => x.id === id);
+  const r = D.kecamatan.find((x) => x.id === id);
   if (!r) return;
   const el = document.createElement('div');
   el.id = 'pmModal';
   el.className = 'pm-lapis';
   el.innerHTML = `
     <form class="pm-modal" data-form="akunKec" autocomplete="off">
-      <h3>${r.pin ? 'Ubah PIN' : 'Buat PIN'}</h3>
-      <p class="redup">Kecamatan ${esc(r.nama)} &middot; ID Login <b>${esc(r.id)}</b></p>
+      <h3>Perbarui ID Login</h3>
+      <p class="redup">Kecamatan ${esc(r.nama)} &middot; ID saat ini <b>${esc(r.id)}</b></p>
       <input type="hidden" name="id" value="${esc(r.id)}">
-      <label>PIN baru (4 sampai 12 huruf atau angka)
-        <input name="pin" required maxlength="12" minlength="4" pattern="[A-Za-z0-9]{4,12}" value="${esc(r.pin)}">
+      <label>ID Login baru (4 sampai 20 huruf atau angka, diawali huruf)
+        <input name="idBaru" required minlength="4" maxlength="20" pattern="[A-Za-z][A-Za-z0-9]{3,19}" value="${esc(r.id)}" style="text-transform:uppercase">
       </label>
-      <button type="button" class="kecil ghost" data-akacak>Buat PIN acak</button>
-      <p class="redup pm-catatan">Setelah PIN diganti, kecamatan ini yang sedang masuk akan keluar otomatis dan harus masuk lagi dengan PIN baru.</p>
+      <button type="button" class="kecil ghost" data-akacak>Buat ID acak</button>
+      <p class="redup pm-catatan">ID lama langsung tidak berlaku, dan petugas yang sedang masuk akan keluar otomatis. Bagikan ID baru kepada petugas kecamatan.</p>
       <p class="db-peringatan" id="pmGalatForm" hidden></p>
       <div class="pm-aksi-form"><button type="button" class="ghost" data-pmtutup>Batal</button><button>Simpan</button></div>
     </form>`;
   document.body.appendChild(el);
-  const i = el.querySelector('input[name="pin"]');
+  const i = el.querySelector('input[name="idBaru"]');
   i.focus();
   i.select();
 }
 
-// 6 angka acak dari pengacak bawaan peramban
+// "KC" + 6 karakter acak, sama bentuknya dengan ID bawaan
 function akAcak() {
-  const a = new Uint32Array(6);
-  crypto.getRandomValues(a);
-  return [...a].map((n) => n % 10).join('');
+  const b = new Uint8Array(3);
+  crypto.getRandomValues(b);
+  return 'KC' + [...b].map((n) => n.toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
 async function akSimpan(f) {
@@ -536,37 +502,14 @@ async function akSimpan(f) {
   const data = Object.fromEntries(new FormData(f));
   tombol.disabled = true;
   try {
-    await api('ubahPinKecamatan', data);
+    await api('ubahIdKecamatan', data);
     pmTutup();
-    await akMuat();
-    pesan('PIN tersimpan');
+    await muat();
+    pesan('ID Login diperbarui');
   } catch (err) {
     const g = document.getElementById('pmGalatForm');
     if (g) { g.textContent = err.message; g.hidden = false; } else pesan(err.message, true);
     tombol.disabled = false;
-  }
-}
-
-async function akHapus(id) {
-  const r = (akDaftar || []).find((x) => x.id === id);
-  if (!r || !confirm(`Hapus PIN kecamatan ${r.nama}?\n\nSetelah dihapus, kecamatan ini masuk hanya dengan ID Login.`)) return;
-  try {
-    await api('hapusPinKecamatan', { id });
-    await akMuat();
-    pesan('PIN dihapus');
-  } catch (err) {
-    pesan(err.message, true);
-  }
-}
-
-async function akSalin(id) {
-  const r = (akDaftar || []).find((x) => x.id === id);
-  if (!r) return;
-  try {
-    await navigator.clipboard.writeText(r.pin);
-    pesan('PIN disalin');
-  } catch (err) {
-    pesan('Tidak bisa menyalin, salin manual dari tabel', true);
   }
 }
 
@@ -956,10 +899,7 @@ document.addEventListener('click', async (e) => {
     else if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
     else if ('segar' in b.dataset) { await muat(); pesan('Data diperbarui'); }
     else if (b.dataset.akubah) akBuka(b.dataset.akubah);
-    else if (b.dataset.akhapus) await akHapus(b.dataset.akhapus);
-    else if (b.dataset.aksalin) await akSalin(b.dataset.aksalin);
-    else if ('akacak' in b.dataset) { const i = document.querySelector('#pmModal input[name="pin"]'); if (i) { i.value = akAcak(); i.focus(); } }
-    else if ('akulang' in b.dataset) { akGalat = ''; akGambar(); akMuat(); }
+    else if ('akacak' in b.dataset) { const i = document.querySelector('#pmModal input[name="idBaru"]'); if (i) { i.value = akAcak(); i.focus(); } }
     else if ('pmtambah' in b.dataset) pmBuka();
     else if (b.dataset.pmubah) pmBuka(b.dataset.pmubah);
     else if (b.dataset.pmhapus) await pmHapus(b.dataset.pmhapus);
