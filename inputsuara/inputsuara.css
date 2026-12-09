@@ -198,3 +198,28 @@ body.inputsuara main#isi > .sx-login { width:100%; max-width:380px; margin:clamp
   .inputsuara .sa-akun button { padding:5px 9px; font-size:12px; }
   .inputsuara .sa-footer { font-size:12px; }
 }
+
+/* v35: papan kecamatan lebih lembut: perpaduan biru muda dan hijau, tulisan gelap agar nyaman dibaca */
+.kartu-kec {
+  --aksen:#2f7be0; --fg:#12304a; --fg2:#41596d; --ikon-warna:var(--aksen); --ikon-bg:#ffffffc7;
+  --bar-bg:#3a6f9c24; --bar-isi:var(--aksen); --bayang:#1d5f8a1f;
+  color:var(--fg); border:1px solid #cfe1ef;
+  background:linear-gradient(135deg,#e9f3fc,#dcf0ef);              /* belum ada yang diinput: biru muda ke hijau mint */
+  box-shadow:0 2px 8px var(--bayang);
+}
+.kartu-kec.sebagian {                                              /* sebagian: biru kehijauan (teal) */
+  --aksen:#0f8f8a; --fg:#0f3b3b; --fg2:#3b6160; --bar-bg:#0f8f8a24; --bayang:#0f8f8a1f;
+  background:linear-gradient(135deg,#e1f3f4,#d3eee0); border-color:#bfe0dc;
+}
+.kartu-kec.penuh {                                                 /* semua desa selesai: hijau lembut */
+  --aksen:#1f9d55; --fg:#10391f; --fg2:#3d664b; --bar-bg:#1f9d5524; --bayang:#1f9d551f;
+  background:linear-gradient(135deg,#dff3e6,#cdeccf); border-color:#b6dfc3;
+}
+.kartu-kec:hover { box-shadow:0 6px 16px var(--bayang); }
+.kartu-kec .ikon { box-shadow:0 1px 4px #0f2a4a14; }
+.kartu-kec .label { color:var(--fg); font-weight:800; letter-spacing:.05em; }
+.kartu-kec .angka-besar { color:var(--fg); }
+.kartu-kec .angka-besar small, .kartu-kec .tps, .kartu-kec .sub { color:var(--fg2); }
+.kartu-kec .tps b { color:var(--aksen); }
+.kartu-kec .garis { background:var(--bar-bg); }
+.kartu-kec .garis i { background:var(--aksen); }
