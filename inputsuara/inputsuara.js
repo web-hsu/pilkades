@@ -135,7 +135,7 @@ document.addEventListener('submit', async (e) => {
   tombol.disabled = true;
   try {
     if (f.dataset.form === 'login') {
-      token = (await api('login', { id: 'INPUT', pin: data.pin })).token;
+      token = (await api('login', { id: 'INPUT', pin: data.pin, halaman: 'inputsuara' })).token;
       sessionStorage.setItem('tokenInput', token);
       await muat();
       render();
