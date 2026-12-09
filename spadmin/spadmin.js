@@ -14,6 +14,7 @@ let sedangMuat = null; // pembaruan latar belakang yang sedang berjalan
 let fotoSiap = false;  // foto calon sudah diunduh
 const USIA_DATA = 20000; // data dianggap lama setelah 20 detik
 const TAB_AMAN = () => tabAktif === 'dashboard' || (tabAktif === 'suara' && layarSuara.nama !== 'form');
+let jdBukaSetup = false; // menu "Setup Pilkades" sedang terbuka
 let timer;
 
 function pesan(teks, salah) {
@@ -88,7 +89,7 @@ function segarkanLatar() {
 }
 
 function keluar() {
-  token = null; D = null; tabAktif = 'dashboard'; layarSuara = { nama: 'beranda' };
+  token = null; D = null; tabAktif = 'dashboard'; layarSuara = { nama: 'beranda' }; jdBukaSetup = false;
   sessionStorage.removeItem(KUNCI_TOKEN);
   dataWaktu = 0; sedangMuat = null; fotoSiap = false;
   render();
@@ -104,11 +105,21 @@ function render() {
   const u = D.user;
   $('#siapa').textContent = `${NAMA_ROLE[u.role]} · ${u.nama}`;
 
-  const tabs = [['dashboard', 'Dashboard'], ['suara', 'Input Hasil Suara'], ['kec', 'Kecamatan'], ['calon', 'Data Calon']];
-  $('#tab').innerHTML = tabs.map(([k, v]) =>
-    `<button data-tab="${k}" class="${k === tabAktif ? 'aktif' : ''}">${v}</button>`).join('');
+  renderMenu();
+  ({ dashboard: renderDashboard, suara: renderSuara, kec: renderKec, calon: renderCalon, jadwal: jdRender })[tabAktif]();
+}
 
-  ({ dashboard: renderDashboard, suara: renderSuara, kec: renderKec, calon: renderCalon })[tabAktif]();
+// Menu samping. "Setup Pilkades" membuka daftar submenu di bawahnya.
+const JD_SUBMENU = [['jadwal', 'Jadwal Pilkades']];
+
+function renderMenu() {
+  const tabs = [['dashboard', 'Dashboard'], ['suara', 'Input Hasil Suara'], ['kec', 'Kecamatan'], ['calon', 'Data Calon']];
+  const buka = jdBukaSetup;
+  $('#tab').innerHTML = tabs.map(([k, v]) =>
+    `<button data-tab="${k}" class="${k === tabAktif ? 'aktif' : ''}">${v}</button>`).join('') +
+    `<button class="jd-grup ${buka ? 'buka' : ''}" data-grup="setup" aria-expanded="${buka}"><span>Setup Pilkades</span><i class="jd-panah" aria-hidden="true"></i></button>` +
+    JD_SUBMENU.map(([k, v]) =>
+      `<button class="jd-sub ${k === tabAktif ? 'aktif' : ''}" data-tab="${k}" ${buka ? '' : 'hidden'}>${v}</button>`).join('');
 }
 
 function renderLogin() {
@@ -185,6 +196,33 @@ function renderCalon() {
       <label>Nomor urut<input name="noUrut" type="number" min="1" required value="${noBaru}"></label>
       <label>Nama calon<input name="nama" required></label>
       <label>Foto calon (opsional)<input name="foto" type="file" accept="image/*"></label>`));
+}
+
+/* ---------- Setup Pilkades: Jadwal Pilkades ---------- */
+// Nama fungsi diawali "jd" agar tidak bentrok dengan rekap.js
+
+const jdTanggal = (t) => new Date(t + 'T00:00:00');
+const jdPanjang = (t) => jdTanggal(t).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+function jdRender() {
+  const tgl = (D.jadwal && D.jadwal.tanggal) || '';
+  let status = '<p class="jd-kosong">Tanggal Pilkades belum ditentukan.</p>';
+  if (tgl) {
+    const hariIni = new Date();
+    hariIni.setHours(0, 0, 0, 0);
+    const selisih = Math.round((jdTanggal(tgl) - hariIni) / 86400000);
+    const ket = selisih > 0 ? `${selisih} hari lagi` : selisih === 0 ? 'Hari ini' : 'Sudah terlaksana';
+    status = `<span>Pilkades Serentak dilaksanakan</span><b>${esc(jdPanjang(tgl))}</b><small>${ket}</small>`;
+  }
+  $('#isi').innerHTML = `
+    <div class="sx-kepala"><h2>Jadwal Pilkades</h2><p class="redup">Tentukan tanggal pelaksanaan Pilkades Serentak.</p></div>
+    <div class="jd-status ${tgl ? '' : 'kosong'}">${status}</div>
+    <form class="kartu sx-form" data-form="simpanJadwal">
+      <h3>Tanggal Pelaksanaan</h3>
+      <label>Tanggal Pilkades<input name="tanggal" type="date" required value="${esc(tgl)}"></label>
+      <button>Simpan Jadwal</button>
+    </form>
+    ${tgl ? '<p><button class="kecil bahaya" data-hapus="hapusJadwal" data-id="jadwal">Hapus jadwal</button></p>' : ''}`;
 }
 
 /* ---------- Dashboard: ringkasan ringan tanpa foto ---------- */
@@ -500,8 +538,10 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   try {
-    if (b.dataset.tab) {
+    if (b.dataset.grup) { jdBukaSetup = !jdBukaSetup; renderMenu(); } // hanya menu; isian di halaman tidak terhapus
+    else if (b.dataset.tab) {
       tabAktif = b.dataset.tab;
+      if (JD_SUBMENU.some(([k]) => k === tabAktif)) jdBukaSetup = true;
       if (tabAktif === 'suara') layarSuara = { nama: 'beranda' };
       document.body.classList.remove('menu-buka');
       render(); siapkanFoto(); segarkanLatar(); // tampil seketika, tanpa menunggu server
