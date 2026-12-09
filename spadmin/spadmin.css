@@ -171,7 +171,6 @@
 
 /* Header tetap terlihat saat halaman di-scroll (di bawah menu samping versi seluler, z-index 20) */
 body > header { position:sticky; top:0; z-index:15; }
-@media (max-width:768px) { .badan nav#tab { top:var(--tinggi-header,70px); } }
 
 .sx-form > button.bahaya { margin-top:10px; }
 
@@ -243,7 +242,16 @@ body.sa > header::after { content:""; position:absolute; left:0; right:0; bottom
   .sa-footer { font-size:12px; }
 }
 
-/* Menu kiri tetap di tempat saat halaman digulir (versi desktop; di HP menu sudah melayang) */
-@media (min-width:769px) {
-  body.sa .badan nav#tab { position:sticky; top:var(--tinggi-header,90px); align-self:flex-start; height:calc(100vh - var(--tinggi-header,90px)); height:calc(100dvh - var(--tinggi-header,90px)); overflow-y:auto; }
+/* Header, menu kiri, dan footer selalu terlihat dan diam; hanya isi halaman (main) yang bergulir */
+body.sa { height:100vh; height:100dvh; overflow:hidden; }
+body.sa .badan { flex:1 1 0; min-height:0; overflow:hidden; align-items:stretch; }
+body.sa .badan nav#tab { position:static; align-self:stretch; height:auto; overflow-y:auto; }
+body.sa .badan main { align-self:stretch; height:100%; overflow-y:auto; overscroll-behavior:contain; }
+/* lebar isi dijaga lewat anak-anaknya (bukan main), supaya batang gulir ada di tepi kanan layar; :where agar tidak menimpa max-width komponen lain */
+body.sa.masuk main#isi { max-width:none; }
+:where(body.sa.masuk main#isi) > * { max-width:900px; }
+:where(body.sa.masuk main#isi.lebar) > * { max-width:1500px; }
+@media (max-width:768px) {
+  body.sa .badan { position:relative; }
+  body.sa .badan nav#tab { position:absolute; top:0; bottom:0; left:0; }
 }

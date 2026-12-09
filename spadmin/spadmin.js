@@ -710,6 +710,7 @@ function siGo(layar) {
   layarSuara = layar;
   render();
   window.scrollTo(0, 0);
+  $('#isi').scrollTop = 0; // yang bergulir kini area isi, bukan halaman
 }
 
 function renderSuara() {
@@ -949,6 +950,7 @@ document.addEventListener('click', async (e) => {
       if (tabAktif === 'suara') layarSuara = { nama: 'beranda' };
       document.body.classList.remove('menu-buka');
       render(); siapkanFoto(); segarkanLatar(); // tampil seketika, tanpa menunggu server
+      $('#isi').scrollTop = 0;
     }
     else if (b.id === 'burger') document.body.classList.toggle('menu-buka');
     else if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
@@ -979,12 +981,6 @@ document.addEventListener('click', async (e) => {
     pesan(err.message, true);
   }
 });
-
-// Menu samping versi HP mulai tepat di bawah header, berapa pun tingginya
-const headerAtas = document.querySelector('body > header');
-if (window.ResizeObserver && headerAtas) {
-  new ResizeObserver(() => document.documentElement.style.setProperty('--tinggi-header', headerAtas.offsetHeight + 'px')).observe(headerAtas);
-}
 
 render();
 if (token) muat().catch((e) => pesan(e.message, true));
