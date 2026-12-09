@@ -242,3 +242,8 @@ body.sa > header::after { content:""; position:absolute; left:0; right:0; bottom
   .sa #burger { font-size:18px; }
   .sa-footer { font-size:12px; }
 }
+
+/* Menu kiri tetap di tempat saat halaman digulir (versi desktop; di HP menu sudah melayang) */
+@media (min-width:769px) {
+  body.sa .badan nav#tab { position:sticky; top:var(--tinggi-header,90px); align-self:flex-start; height:calc(100vh - var(--tinggi-header,90px)); height:calc(100dvh - var(--tinggi-header,90px)); overflow-y:auto; }
+}
