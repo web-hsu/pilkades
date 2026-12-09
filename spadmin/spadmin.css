@@ -262,3 +262,20 @@ body.sa .badan nav#tab button.sa-keluar:hover { background:#fdecea; }
 
 /* ID Login: huruf kecil */
 .ak-id, .pm-modal [data-akid], .pm-modal input[name="idBaru"] { text-transform:none; }
+
+/* Halaman login superadmin: kartu ringkas di tengah */
+body.sa main#isi > .sx-login { width:100%; max-width:380px; margin:clamp(24px,8vh,80px) auto 0; padding:28px 26px 26px; text-align:center; border-radius:20px; box-shadow:0 4px 18px #0f2a4a14; }
+.sx-login h2 { margin:0 0 6px; font-size:22px; }
+.sx-login .sx-login-info { margin:0 0 18px; font-size:14px; color:var(--redup); }
+.sx-login label { display:block; margin:0 0 14px; text-align:left; font-size:14px; font-weight:600; }
+.sx-login label input { display:block; width:100%; margin-top:6px; box-sizing:border-box; }
+.sx-login > button { width:100%; padding:12px; font-size:16px; }
+
+/* Kelola Akun Petugas: daftar tiga kolom sejajar (nama rata kiri; ID Login dan tombol di tengah kolomnya) */
+.ak-daftar { min-width:520px; }
+.ak-baris { display:grid; grid-template-columns:minmax(150px,1.3fr) minmax(130px,1fr) minmax(160px,1fr); align-items:center; gap:12px; padding:10px 14px; border-top:1px solid var(--garis); }
+.ak-baris.ak-kepala { padding-top:11px; padding-bottom:11px; border-top:0; background:#f3f6f4; font-size:12px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:var(--redup); }
+.ak-baris.ak-kepala > span { text-align:center !important; }
+.ak-baris .ak-nama { font-weight:700; color:#17211d; text-align:left !important; overflow-wrap:anywhere; }
+.ak-baris .ak-kol { display:flex; justify-content:center; align-items:center; }
+.ak-baris .ak-kol button { white-space:nowrap; }

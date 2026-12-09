@@ -451,16 +451,14 @@ function akRender() {
     <div class="kartu pm-kartu">
       <div class="pm-kepala"><h3>Akun Kecamatan (${rows.length})</h3></div>
       <div class="pm-tabel">${rows.length ? `
-        <table class="pm-tbl ak-tbl">
-          <thead><tr><th>Kecamatan</th><th>ID Login</th><th></th></tr></thead>
-          <tbody>${rows.map((r) => `
-            <tr>
-              <td><b>${esc(r.nama)}</b></td>
-              <td><span class="ak-id">${esc(String(r.id).toLowerCase())}</span></td>
-              <td class="pm-aksi"><button class="kecil" data-akubah="${esc(r.id)}">Perbarui ID Login</button></td>
-            </tr>`).join('')}
-          </tbody>
-        </table>` : '<p class="redup">Belum ada kecamatan.</p>'}
+        <div class="ak-daftar" role="table">
+          <div class="ak-baris ak-kepala" role="row"><span role="columnheader">Kecamatan</span><span role="columnheader">ID Login</span><span role="columnheader">Kelola Akun</span></div>${rows.map((r) => `
+          <div class="ak-baris" role="row">
+            <span class="ak-nama" role="cell">${esc(r.nama)}</span>
+            <span class="ak-kol" role="cell"><span class="ak-id">${esc(String(r.id).toLowerCase())}</span></span>
+            <span class="ak-kol" role="cell"><button class="kecil" data-akubah="${esc(r.id)}">Perbarui ID Login</button></span>
+          </div>`).join('')}
+        </div>` : '<p class="redup">Belum ada kecamatan.</p>'}
       </div>
     </div>`;
 }
@@ -577,8 +575,6 @@ function renderDashboard() {
     <div class="db-kepala">
       <div><h2>Dashboard</h2><p class="redup">Ringkasan Quick Count Pilkades Serentak. Hasil hitung cepat, bukan hasil resmi.</p></div>
       <div class="db-aksi">
-        <button class="kecil" data-tab="suara">Input Hasil Suara</button>
-        <button class="kecil ghost" data-tab="calon">Data Calon</button>
         <button class="kecil ghost" data-segar>Segarkan data</button>
       </div>
     </div>
