@@ -79,10 +79,11 @@ function renderBeranda() {
   const sudah = semua.filter(selesai).length;
   const tpsSudah = semua.reduce((a, d) => a + terisi(d), 0), tpsSemua = semua.reduce((a, d) => a + jmlTps(d), 0);
   $('#isi').innerHTML = `
-    <div class="ringkas"><span><b>${sudah} dari ${semua.length}</b> desa selesai &middot; <b>${tpsSudah} dari ${tpsSemua}</b> TPS diinput</span><small>Pilih kecamatan untuk mengisi hasil suara</small></div>
+    <div class="ringkas"><span><b>${sudah}/${semua.length}</b> desa selesai &middot; <b>${tpsSudah}/${tpsSemua}</b> TPS diinput</span><small>Pilih kecamatan untuk mengisi hasil suara</small></div>
     <div class="rak">${kec.map((k) => {
       const desa = desaKec(k.id), n = desa.filter(selesai).length;
       const adaIsi = desa.some((d) => terisi(d));
+      const tpsN = desa.reduce((a, d) => a + terisi(d), 0), tpsM = desa.reduce((a, d) => a + jmlTps(d), 0);
       const status = n === desa.length ? 'penuh' : adaIsi ? 'sebagian' : 'kosong';
       const ket = n === desa.length ? 'Semua desa sudah diinput' : `${desa.length - n} desa belum selesai`;
       return `<button class="kartu-kec ${status}" data-kec="${esc(k.id)}">
@@ -90,6 +91,7 @@ function renderBeranda() {
         <span class="teks">
           <span class="label">${esc(k.nama)}</span>
           <span class="angka-besar">${n}<small> / ${desa.length} desa</small></span>
+          <span class="tps"><b>TPS ${tpsN} / ${tpsM}</b> diinput</span>
           <span class="sub">${ket}</span>
         </span>
         <i class="garis"><i style="width:${(n / desa.length) * 100}%"></i></i>
