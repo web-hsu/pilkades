@@ -1,7 +1,11 @@
 const $ = (s) => document.querySelector(s);
 const NAMA_ROLE = { super: 'Superadmin', kec: 'Admin Kecamatan', desa: 'Admin Desa', petugas: 'Petugas Desa' };
 
-let token = sessionStorage.getItem('token');
+// Halaman: 'login' (Admin Kecamatan, hanya ID) atau 'spadmin' (Superadmin, hanya PIN). Ditentukan di index.html tiap halaman.
+const HALAMAN = window.HALAMAN || 'login';
+const ROLE_HALAMAN = { login: 'kec', spadmin: 'super' };
+const KUNCI_TOKEN = 'token_' + HALAMAN;
+let token = sessionStorage.getItem(KUNCI_TOKEN);
 let D = null;          // data dari server
 let tabAktif = 'rekap';
 let timer;
@@ -31,23 +35,25 @@ async function api(aksi, data) {
   return j.data;
 }
 
-async function muat() {
-  D = await api('muat');
-  render();
-  await muatFoto();
-  // jangan gambar ulang form yang sedang diisi
-  if (D && tabAktif === 'rekap') render();
-  else if (D && tabAktif === 'calon') {
-    document.querySelectorAll('[data-thumb]').forEach((el) => {
-      const c = D.calon.find((x) => x.id === el.dataset.thumb);
-      if (c) el.innerHTML = htmlFoto(c);
-    });
-  }
+async function muat(data) {
+  D = data || await api('muat');
+  if (D.user.role !== ROLE_HALAMAN[HALAMAN]) { keluar(); throw new Error('Akun ini tidak dapat digunakan di halaman ini'); }
+  render(); // menu tampil dulu; foto menyusul di latar belakang
+  muatFoto().then(() => {
+    // jangan gambar ulang form yang sedang diisi
+    if (D && tabAktif === 'rekap') render();
+    else if (D && tabAktif === 'calon') {
+      document.querySelectorAll('[data-thumb]').forEach((el) => {
+        const c = D.calon.find((x) => x.id === el.dataset.thumb);
+        if (c) el.innerHTML = htmlFoto(c);
+      });
+    }
+  }).catch(() => {});
 }
 
 function keluar() {
   token = null; D = null; tabAktif = 'rekap';
-  sessionStorage.removeItem('token');
+  sessionStorage.removeItem(KUNCI_TOKEN);
   render();
 }
 
@@ -78,13 +84,15 @@ function render() {
 }
 
 function renderLogin() {
+  const super_ = HALAMAN === 'spadmin';
   $('#isi').innerHTML = `
     <form class="kartu" data-form="login">
-      <h2>Masuk</h2>
-      <label>ID Login<input name="id" required autocomplete="username" autocapitalize="characters"></label>
-      <label id="labelPin" hidden>PIN Superadmin<input name="pin" type="password" autocomplete="current-password"></label>
+      <h2>${super_ ? 'Masuk Superadmin' : 'Masuk Admin Kecamatan'}</h2>
+      ${super_
+        ? '<input type="hidden" name="id" value="SUPER"><label>PIN<input name="pin" type="password" required autocomplete="current-password" autofocus></label>'
+        : '<label>ID Login<input name="id" required autocomplete="username" autocapitalize="characters" autofocus></label>'}
       <button>Masuk</button>
-      <p class="redup">ID Login diberikan oleh admin di tingkat atas Anda.</p>
+      ${super_ ? '' : '<p class="redup">ID Login diberikan oleh Superadmin.</p>'}
     </form>`;
 }
 
@@ -257,10 +265,14 @@ document.addEventListener('submit', async (e) => {
   tombol.disabled = true;
   try {
     if (data.foto instanceof File) data.foto = data.foto.size ? await kecilkan(data.foto) : '';
+    if (aksi === 'login') data.halaman = HALAMAN;
     const hasil = await api(aksi, data);
     if (aksi === 'login') {
       token = hasil.token;
-      sessionStorage.setItem('token', token);
+      sessionStorage.setItem(KUNCI_TOKEN, token);
+      await muat(hasil.data); // data awal sudah ikut dalam jawaban login
+      tombol.disabled = false;
+      return;
     } else if (hasil.id) {
       alert(`Berhasil. ID Login: ${hasil.id}\nBagikan ID ini hanya kepada yang bersangkutan.`);
     } else {
@@ -292,7 +304,3 @@ document.addEventListener('click', async (e) => {
 
 render();
 if (token) muat().catch((e) => pesan(e.message, true));
-
-document.addEventListener('input', (e) => {
-  if (e.target.name === 'id' && $('#labelPin')) $('#labelPin').hidden = e.target.value.trim().toUpperCase() !== 'SUPER';
-});
