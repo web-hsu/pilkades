@@ -543,3 +543,10 @@ body.publik { --jarak:clamp(6px,1.3vh,12px); --sisi:clamp(8px,1.2vw,16px); }
   .publik .grid .nilai span { font-size:clamp(14px,1.9vh,18px); }
   .publik .grid .kartu { padding-bottom:min(1.2vh,12px); }
 }
+
+/* v34: latar header dashboard dibuat lebih muda agar logo Pemda lebih jelas */
+.publik header {
+  background:
+    linear-gradient(115deg,transparent 60%,#ffffff14 60.2% 64%,transparent 64.2%),
+    linear-gradient(90deg,#3a86d9,#1d86b0 42%,var(--hijau) 78%,var(--teal2));
+}
