@@ -104,3 +104,18 @@
 
 /* v28: judul aplikasi tetap di atas saat halaman digulir */
 .inputsuara header { position:sticky; top:0; z-index:30; box-shadow:0 2px 8px #0a2a5e33; }
+
+/* v29: tampilan HP lebih ringkas: satu baris per calon (nama di kiri, kotak angka di kanan), tombol lebih pendek */
+@media (max-width:600px) {
+  .inputsuara main { padding:14px 16px 24px; }
+  .inputsuara form.kartu, .inputsuara .hasil-tps { padding:14px 16px; border-radius:16px; margin-bottom:12px; }
+  .form-tps { gap:12px; }
+  .inputsuara form.kartu h3, .hasil-tps h3 { font-size:18px; margin-bottom:8px; }
+  .inputsuara form.kartu label { display:flex; align-items:center; gap:10px; margin:0 0 8px; font-size:14px; }
+  .inputsuara form.kartu label .nm { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .inputsuara form.kartu label .nomor { margin-right:0; flex-shrink:0; }
+  .inputsuara form.kartu label input { flex:0 0 104px; width:104px; margin:0; padding:8px 10px; font-size:18px; text-align:right; border-radius:10px; }
+  .aksi-form { margin-top:12px; }
+  .aksi-form button, .hasil-tps > button { flex:1; padding:11px 12px; font-size:15px; }
+  .hasil-tps .daftar-hasil b { font-size:18px; }
+}

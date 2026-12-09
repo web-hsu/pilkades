@@ -145,10 +145,10 @@ function formTps(d, calon, n, banyak) {
   return `<form class="kartu" data-form="simpan" data-tps="${n}">
     ${judul}${waktu}
     ${lama ? '<p class="redup">Sedang mengedit. Angka lama akan diganti setelah disimpan.</p>' : ''}
-    ${calon.map((c) => angkaInput(c.id, `<span class="nomor">${esc(c.noUrut)}</span> ${esc(c.nama)}`, lama?.suara[c.id])).join('')}
-    ${angkaInput('tidakSah', 'Suara tidak sah', lama?.tidakSah)}
+    ${calon.map((c) => angkaInput(c.id, `<span class="nomor">${esc(c.noUrut)}</span><span class="nm">${esc(c.nama)}</span>`, lama?.suara[c.id])).join('')}
+    ${angkaInput('tidakSah', '<span class="nm">Suara tidak sah</span>', lama?.tidakSah)}
     <div class="aksi-form">
-      <button>${lama ? 'Perbarui' : 'Simpan'} Hasil Suara${sufiks}</button>
+      <button>${lama ? 'Perbarui' : 'Simpan'} Suara${sufiks}</button>
       ${lama ? `<button type="button" class="ghost" data-batal="${n}">Batal</button>` : ''}
     </div>
   </form>`;
