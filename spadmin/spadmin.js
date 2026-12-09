@@ -114,7 +114,7 @@ function keluar() {
 
 function render() {
   $('#isi').className = D && (tabAktif === 'dashboard' || tabAktif === 'pemilih' || (tabAktif === 'suara' && ['beranda', 'desa'].includes(layarSuara.nama))) ? 'lebar' : '';
-  $('#keluar').hidden = $('#tab').hidden = $('#burger').hidden = !D;
+  $('#tab').hidden = $('#burger').hidden = !D;
   document.body.classList.toggle('masuk', !!D);
   if (!D) { $('#siapa').textContent = ''; return renderLogin(); }
   const u = D.user;
@@ -135,7 +135,8 @@ function renderMenu() {
     JD_SUBMENU.map(([k, v]) =>
       `<button class="jd-sub ${k === tabAktif ? 'aktif' : ''}" data-tab="${k}" ${buka ? '' : 'hidden'}>${v}</button>`).join('');
   // Urutan: Dashboard, Setup Pilkades (dengan submenu), Data Calon, Data Pemilih, Input Hasil Suara, Kelola Akun Petugas
-  $('#tab').innerHTML = tombol(['dashboard', 'Dashboard']) + setup + tombol(['calon', 'Data Calon']) + tombol(['pemilih', 'Data Pemilih']) + tombol(['suara', 'Input Hasil Suara']) + tombol(['akun', 'Kelola Akun Petugas']);
+  $('#tab').innerHTML = tombol(['dashboard', 'Dashboard']) + setup + tombol(['calon', 'Data Calon']) + tombol(['pemilih', 'Data Pemilih']) + tombol(['suara', 'Input Hasil Suara']) + tombol(['akun', 'Kelola Akun Petugas']) +
+    '<button id="keluar" class="sa-keluar ghost">Keluar</button>';
 }
 
 function renderLogin() {

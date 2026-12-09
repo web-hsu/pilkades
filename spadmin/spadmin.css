@@ -249,3 +249,13 @@ body.sa.masuk main#isi { max-width:none; }
   body.sa .badan { position:relative; }
   body.sa .badan nav#tab { position:absolute; top:0; bottom:0; left:0; }
 }
+
+/* Kelola Akun Petugas: nama kecamatan rata kiri, judul kolom di tengah */
+body.sa .ak-tbl td:first-child, body.sa .ak-tbl td:first-child b { text-align:left !important; margin:0 !important; }
+body.sa .ak-tbl th:not(.pm-aksi) { text-align:center; }
+
+/* Tombol Keluar: di kiri bawah menu samping */
+body.sa .badan nav#tab { display:flex; flex-direction:column; }
+body.sa .badan nav#tab > button { flex-shrink:0; }
+body.sa .badan nav#tab button.sa-keluar { margin-top:auto; width:100%; text-align:left; color:#b3261e; border:1px solid var(--garis); background:#fff; }
+body.sa .badan nav#tab button.sa-keluar:hover { background:#fdecea; }
