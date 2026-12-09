@@ -433,7 +433,7 @@ function siBeranda() {
   const tpsN = semua.reduce((a, d) => a + siTerisi(d), 0), tpsM = semua.reduce((a, d) => a + siJmlTps(d), 0);
   $('#isi').innerHTML = `
     <div class="sx-ringkas">
-      <div><h2>Input Hasil Suara</h2><p class="redup">Pilih kecamatan, lalu desa, untuk mengisi hasil suara.</p></div>
+      <div><h2>Input Hasil Suara</h2><p class="redup">Pilih kecamatan, lalu desa, untuk mengisi, memperbaiki, atau menghapus hasil suara.</p></div>
       <div class="sx-stat">
         <div><b>${sudah}<small>/${semua.length}</small></b><span>Desa selesai</span></div>
         <div><b>${tpsN}<small>/${tpsM}</small></b><span>TPS diinput</span></div>
@@ -515,11 +515,12 @@ function siForm() {
     <form class="kartu sx-form" data-form="inputSuara">
       <p class="redup">Kecamatan ${esc(k.nama)}</p>
       <h2>Desa ${esc(d.nama)}${siPaw(d)}${banyak ? ` &middot; TPS ${n}` : ''}</h2>
-      ${lama ? `<p class="sx-info-lama">Sudah pernah diinput ${esc(new Date(lama.waktu).toLocaleString('id-ID'))}. Data akan diperbarui.</p>` : ''}
+      ${lama ? `<p class="sx-info-lama">Sudah diinput ${esc(new Date(lama.waktu).toLocaleString('id-ID'))}. Ubah angka lalu klik Perbarui, atau hapus data ini.</p>` : ''}
       ${calon.map((c) => angka(c.id, `<span class="nomor">${esc(c.noUrut)}</span>${esc(c.nama)}`, lama?.suara[c.id])).join('')}
       ${angka('tidakSah', 'Suara tidak sah', lama?.tidakSah)}
       <div class="sx-jumlah" id="sxJumlah">${siHitung(sah0, ts0)}</div>
       <button>${lama ? 'Perbarui' : 'Simpan'} Hasil Suara</button>
+      ${lama ? '<button type="button" class="bahaya" data-hapussuara>Hapus Data Suara</button>' : ''}
     </form>`;
 }
 
@@ -540,6 +541,22 @@ async function simpanInput(f) {
   } catch (err) {
     pesan(err.message, true);
     tombol.disabled = false;
+  }
+}
+
+async function siHapus(b) {
+  const d = D.desa.find((x) => x.id === layarSuara.desa), n = layarSuara.tps || 1;
+  const nama = `Desa ${d.nama}${siJmlTps(d) > 1 ? ' - TPS ' + n : ''}`;
+  if (!confirm(`Hapus hasil suara ${nama}?\n\nDatanya dikosongkan dan harus diinput ulang.`)) return;
+  b.disabled = true;
+  try {
+    await api('hapusSuaraTps', { desaId: d.id, tps: n });
+    terapkanData(await api('muat'));
+    siGo(siJmlTps(d) > 1 ? { nama: 'tps', desa: d.id } : { nama: 'desa', kec: d.kecId });
+    pesan(`Hasil suara ${nama} dihapus`);
+  } catch (err) {
+    pesan(err.message, true);
+    b.disabled = false;
   }
 }
 
@@ -641,6 +658,7 @@ document.addEventListener('click', async (e) => {
     else if (b.id === 'burger') document.body.classList.toggle('menu-buka');
     else if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
     else if ('segar' in b.dataset) { await muat(); pesan('Data diperbarui'); }
+    else if ('hapussuara' in b.dataset) await siHapus(b);
     else if ('sberanda' in b.dataset) siGo({ nama: 'beranda' });
     else if (b.dataset.skec) siGo({ nama: 'desa', kec: b.dataset.skec });
     else if (b.dataset.sdesa) {
