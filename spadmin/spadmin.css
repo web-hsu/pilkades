@@ -279,3 +279,7 @@ body.sa main#isi > .sx-login { width:100%; max-width:380px; margin:clamp(24px,8v
 .ak-baris .ak-nama { font-weight:700; color:#17211d; text-align:left !important; overflow-wrap:anywhere; }
 .ak-baris .ak-kol { display:flex; justify-content:center; align-items:center; }
 .ak-baris .ak-kol button { white-space:nowrap; }
+
+/* style.css punya aturan ".masuk b:last-child { float:right }" untuk halaman lama; body mendapat kelas "masuk" setelah login,
+   sehingga setiap <b> terakhir (nama di tabel, angka total, nama desa di dashboard) ikut mengambang ke kanan. Dinetralkan di sini. */
+body.sa.masuk b:last-child { float:none; }
