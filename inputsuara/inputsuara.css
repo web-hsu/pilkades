@@ -254,3 +254,14 @@ body.inputsuara { background:linear-gradient(160deg,#e2ecf8 0%,#e7f2f4 55%,#e3f1
 .kartu-kec .ikon { background:var(--ikon-bg); box-shadow:none; }
 .kartu-kec .garis { background:var(--bar-bg); }
 .kartu-kec .garis i { background:linear-gradient(90deg,var(--aksen),#14a68a); }
+
+/* v37: nama kecamatan diperbesar agar seimbang dengan angka besar di bawahnya */
+.kartu-kec .label { font-size:15px; line-height:1.25; letter-spacing:.04em; overflow-wrap:anywhere; }
+@media (min-width:601px) {
+  .kartu-kec .label { font-size:clamp(15px,1.25vw,18px); }
+  .kartu-kec .tps { font-size:14px; }
+  .kartu-kec .sub { font-size:13px; }
+}
+@media (max-width:600px) {
+  .kartu-kec .label { font-size:13px; }
+}
