@@ -143,7 +143,7 @@ function renderLogin() {
   $('#isi').innerHTML = `
     <form class="kartu sx-login" data-form="login">
       <h2><span aria-hidden="true">&#128272;</span> Login Superadmin</h2>
-      <p class="sx-login-info">Masukkan PIN Superadmin untuk mengelola Quick Count Pilkades Serentak.</p>
+      <p class="sx-login-info">Masukkan PIN Superadmin untuk mengelola Pilkades Serentak.</p>
       <input type="hidden" name="id" value="SUPER">
       <label>PIN<input name="pin" type="password" required autocomplete="current-password" autofocus placeholder="Masukkan PIN"></label>
       <button>Masuk</button>
