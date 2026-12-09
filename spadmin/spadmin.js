@@ -14,6 +14,7 @@ let sedangMuat = null; // pembaruan latar belakang yang sedang berjalan
 let fotoSiap = false;  // foto calon sudah diunduh
 const USIA_DATA = 20000; // data dianggap lama setelah 20 detik
 const TAB_AMAN = () => tabAktif === 'dashboard' || (tabAktif === 'suara' && layarSuara.nama !== 'form');
+let kcPilih = '';        // kecamatan terpilih di menu Kecamatan
 let jdBukaSetup = false; // menu "Setup Pilkades" sedang terbuka
 let timer;
 
@@ -53,6 +54,7 @@ async function muat(data) {
 function terapkanData(baru) {
   const lama = D;
   D = baru;
+  kcPisah(D);
   dataWaktu = Date.now();
   if (!lama || !lama.calon) return;
   const peta = new Map(lama.calon.map((c) => [c.id, c]));
@@ -60,6 +62,18 @@ function terapkanData(baru) {
     const o = peta.get(c.id);
     if (!o || o.fotoV !== c.fotoV) return;
     for (const k in o) if (!(k in c)) c[k] = o[k];
+  });
+}
+
+// Desa yang tidak ikut Pilkades disisihkan: seluruh menu lain hanya melihat desa peserta.
+// Daftar lengkap tetap ada di D.desaSemua (dipakai menu Kecamatan).
+const kcIkut = (d) => String(d.ikut).toUpperCase() !== 'TIDAK';
+function kcPisah(data) {
+  data.desaSemua = data.desa;
+  data.desa = data.desaSemua.filter(kcIkut);
+  const ids = new Set(data.desa.map((d) => d.id));
+  ['calon', 'suara', 'tps', 'petugas'].forEach((k) => {
+    if (data[k]) data[k] = data[k].filter((x) => ids.has(x.desaId));
   });
 }
 
@@ -146,10 +160,69 @@ function baris(judul, ket, id, hapus) {
 }
 
 function renderKec() {
-  $('#isi').innerHTML =
+  const kelola =
     form('tambahKecamatan', 'Tambah Kecamatan', '<label>Nama kecamatan<input name="nama" required></label>' + inputPin) +
     daftar('Daftar Kecamatan', D.kecamatan.map((k) =>
       baris(k.nama, `ID Login: <b>${k.id}</b>`, k.id, 'hapusKecamatan')));
+  if (!D.kecamatan.length) { $('#isi').innerHTML = kelola; return; }
+
+  if (!D.kecamatan.some((k) => k.id === kcPilih)) kcPilih = D.kecamatan[0].id;
+  const desa = D.desaSemua.filter((d) => d.kecId === kcPilih);
+  const opsi = D.kecamatan.map((k) =>
+    `<option value="${esc(k.id)}" ${k.id === kcPilih ? 'selected' : ''}>${esc(k.nama)}</option>`).join('');
+  const ikutN = desa.filter(kcIkut).length;
+  const tpsN = desa.filter(kcIkut).reduce((a, d) => a + siJmlTps(d), 0);
+
+  $('#isi').innerHTML = `
+    <div class="kartu">
+      <label>Kecamatan<select id="pilihKecamatan">${opsi}</select></label>
+    </div>
+    <form class="kartu" data-form="desaPilkades">
+      <h3>Desa Peserta Pilkades <span id="kcRingkas" class="redup">(${ikutN} dari ${desa.length} desa &middot; ${tpsN} TPS)</span></h3>
+      <p class="redup">Centang desa yang melaksanakan Pilkades, lalu isi jumlah TPS yang digunakan.</p>
+      ${desa.map((d) => {
+        const ikut = kcIkut(d);
+        const rows = D.suara.filter((s) => s.desaId === d.id);
+        const kunci = rows.length > 0;
+        const minTps = Math.max(1, ...rows.map((s) => Number(s.tps) || 1));
+        return `<div class="kc-baris ${ikut ? '' : 'mati'}" data-kcbaris="${esc(d.id)}">
+          <label class="kc-cek"><input type="checkbox" data-kcikut ${ikut ? 'checked' : ''} ${kunci ? 'disabled' : ''}>
+            <span>${esc(d.nama)}${siPaw(d)}${kunci ? '<small class="redup"> &middot; suara sudah masuk</small>' : ''}</span></label>
+          <label class="kc-tps">TPS<input type="number" inputmode="numeric" min="${minTps}" step="1" data-kctps value="${siJmlTps(d)}" ${ikut ? '' : 'disabled'}></label>
+        </div>`;
+      }).join('') || '<p class="redup">Belum ada desa di kecamatan ini. Desa ditambahkan oleh Admin Kecamatan.</p>'}
+      ${desa.length ? '<button>Simpan</button>' : ''}
+    </form>` + kelola;
+}
+
+async function kcSimpan(f) {
+  const tombol = f.querySelector('button');
+  const desa = [...f.querySelectorAll('[data-kcbaris]')].map((r) => ({
+    id: r.dataset.kcbaris,
+    ikut: r.querySelector('[data-kcikut]').checked,
+    jmlTps: r.querySelector('[data-kctps]').value
+  }));
+  tombol.disabled = true;
+  try {
+    await api('simpanDesaPilkades', { kecId: kcPilih, desa });
+    fotoSiap = false; // desa yang baru ikut perlu foto calonnya diunduh
+    await muat();
+    pesan('Desa peserta Pilkades tersimpan');
+  } catch (err) {
+    pesan(err.message, true);
+    tombol.disabled = false;
+  }
+}
+
+// Ringkasan di judul ikut berubah saat dicentang / jumlah TPS diubah
+function kcHitung(f) {
+  let n = 0, t = 0;
+  const baris = f.querySelectorAll('[data-kcbaris]');
+  baris.forEach((r) => {
+    if (r.querySelector('[data-kcikut]').checked) { n++; t += Math.max(1, Math.floor(Number(r.querySelector('[data-kctps]').value)) || 1); }
+  });
+  const el = f.querySelector('#kcRingkas');
+  if (el) el.innerHTML = `(${n} dari ${baris.length} desa &middot; ${t} TPS)`;
 }
 
 let kecPilih = '', desaPilih = '';
@@ -463,6 +536,7 @@ async function simpanInput(f) {
 
 // Jumlah suara di formulir diperbarui saat mengetik
 document.addEventListener('input', (e) => {
+  if (e.target.dataset && e.target.dataset.kctps !== undefined) return kcHitung(e.target.closest('form'));
   const f = e.target.closest && e.target.closest('[data-form="inputSuara"]');
   const el = f && f.querySelector('#sxJumlah');
   if (!el) return;
@@ -491,6 +565,14 @@ async function kecilkan(file) {
 
 document.addEventListener('change', async (e) => {
   const el = e.target;
+  if (el.id === 'pilihKecamatan') { kcPilih = el.value; renderKec(); return; }
+  if (el.dataset.kcikut !== undefined) {
+    const r = el.closest('[data-kcbaris]');
+    r.classList.toggle('mati', !el.checked);
+    r.querySelector('[data-kctps]').disabled = !el.checked;
+    kcHitung(el.closest('form'));
+    return;
+  }
   if (el.id === 'pilihKec') { kecPilih = el.value; renderCalon(); return; }
   if (el.id === 'pilihDesa') { desaPilih = el.value; renderCalon(); return; }
   if (!el.dataset.foto || !el.files[0]) return;
@@ -509,6 +591,7 @@ document.addEventListener('submit', async (e) => {
   e.preventDefault();
   const f = e.target, aksi = f.dataset.form;
   if (aksi === 'inputSuara') return simpanInput(f);
+  if (aksi === 'desaPilkades') return kcSimpan(f);
   const tombol = f.querySelector('button');
   const data = Object.fromEntries(new FormData(f));
   tombol.disabled = true;

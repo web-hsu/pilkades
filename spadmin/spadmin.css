@@ -157,3 +157,14 @@
   .jd-status { padding:12px 14px; }
   .jd-status b { font-size:20px; }
 }
+
+/* Menu Kecamatan: desa peserta Pilkades */
+.kc-baris { display:grid; grid-template-columns:minmax(0,1fr) 130px; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--garis); }
+.kc-cek { display:flex; align-items:center; gap:12px; margin:0; font-size:16px; cursor:pointer; }
+.kc-cek input { flex-shrink:0; width:22px; height:22px; margin:0; padding:0; accent-color:var(--utama); }
+.kc-cek span { min-width:0; overflow-wrap:anywhere; }
+.kc-tps { display:flex; align-items:center; gap:8px; margin:0; font-size:13px; color:var(--redup); }
+.kc-tps input { width:84px; margin:0; text-align:center; font-size:16px; font-weight:600; }
+.kc-baris.mati .kc-cek span { color:var(--redup); }
+.kc-baris + button, form[data-form="desaPilkades"] > button { margin-top:6px; }
+@media (max-width:600px) { .kc-baris { grid-template-columns:minmax(0,1fr) 110px; } }
