@@ -955,10 +955,22 @@ function lpExcel(jenis) {
   lpUnduhXls(lpNamaFile('Rinci-TPS'), judul, ['Kecamatan', 'Desa', 'TPS', 'No. Urut', 'Nama Calon / Uraian', 'Suara'], baris);
 }
 
+// Foto calon diunduh dari server hanya saat dibutuhkan (maks. 40 per permintaan), lalu disimpan di D.calon
+async function lpMuatFoto(hasil) {
+  const perlu = hasil.flatMap((h) => h.per.map((x) => x.c)).filter((c) => c.fotoV && !c.foto);
+  for (let i = 0; i < perlu.length; i += 40) {
+    const bagian = perlu.slice(i, i + 40), peta = await api('foto', { ids: bagian.map((c) => c.id) });
+    bagian.forEach((c) => { if (peta[c.id]) c.foto = peta[c.id]; });
+  }
+}
+const lpFoto = (c) => (c.foto && String(c.foto).startsWith('data:image/') ? `<img src="${c.foto}" alt="">` : '<span class="nof">-</span>');
+
 // Cetak / simpan PDF lewat dialog cetak browser (pilih "Simpan sebagai PDF")
-function lpCetak() {
+async function lpCetak() {
   const hasil = lpData().selesai.map(lpHasil);
   if (!hasil.length) return pesan('Belum ada desa yang selesai diinput', true);
+  pesan('Menyiapkan laporan dan foto calon...');
+  try { await lpMuatFoto(hasil); } catch (err) { pesan('Foto calon tidak dapat dimuat, laporan dibuat tanpa foto', true); }
   const blok = hasil.map((h) => {
     const banyak = h.rows.length > 1;
     const kepalaTps = banyak ? h.rows.map((r) => `<th class="n">TPS ${Number(r.tps) || 1}</th>`).join('') : '';
@@ -966,26 +978,32 @@ function lpCetak() {
     return `<section>
       <h2>Desa ${esc(h.d.nama)}${h.d.jenis === 'PAW' ? ' (PAW)' : ''}</h2>
       <p class="ket">Kecamatan ${esc(lpNamaKec(h.d.kecId))} &middot; ${siJmlTps(h.d)} TPS</p>
-      <table><thead><tr><th>No</th><th>Nama Calon</th>${kepalaTps}<th class="n">Jumlah</th><th class="n">Persen</th></tr></thead><tbody>
-        ${h.per.map((x) => `<tr><td>${esc(x.c.noUrut)}</td><td>${esc(x.c.nama)}</td>${sel(x.tps)}<td class="n"><b>${siAng(x.jml)}</b></td><td class="n">${lpPersen(x.jml, h.sah)}</td></tr>`).join('')}
-        <tr class="sub"><td></td><td>Suara sah</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0)))}<td class="n">${siAng(h.sah)}</td><td></td></tr>
-        <tr class="sub"><td></td><td>Suara tidak sah</td>${sel(h.tsTps)}<td class="n">${siAng(h.ts)}</td><td></td></tr>
-        <tr class="tot"><td></td><td>Total suara masuk</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0) + h.tsTps[i]))}<td class="n">${siAng(h.total)}</td><td></td></tr>
+      <table><thead><tr><th>No</th><th class="ft">Foto</th><th>Nama Calon</th>${kepalaTps}<th class="n">Jumlah</th><th class="n">Persen</th></tr></thead><tbody>
+        ${h.per.map((x) => `<tr><td>${esc(x.c.noUrut)}</td><td class="ft">${lpFoto(x.c)}</td><td>${esc(x.c.nama)}</td>${sel(x.tps)}<td class="n"><b>${siAng(x.jml)}</b></td><td class="n">${lpPersen(x.jml, h.sah)}</td></tr>`).join('')}
+        <tr class="sub"><td colspan="2">Suara sah</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0)))}<td class="n">${siAng(h.sah)}</td><td></td></tr>
+        <tr class="sub"><td colspan="2">Suara tidak sah</td>${sel(h.tsTps)}<td class="n">${siAng(h.ts)}</td><td></td></tr>
+        <tr class="tot"><td colspan="2">Total suara masuk</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0) + h.tsTps[i]))}<td class="n">${siAng(h.total)}</td><td></td></tr>
       </tbody></table></section>`;
   }).join('');
+  const logo = (f) => new URL('../' + f, location.href).href; // logo ada satu folder di atas halaman ini
   const kec = lpKec ? `Kecamatan ${esc(lpNamaKec(lpKec))}` : D.user.role === 'kec' ? `Kecamatan ${esc(D.user.nama)}` : 'Seluruh Kecamatan';
   const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Hasil Suara Pilkades</title><style>
     @page { size:A4; margin:14mm; }
     body { font:12px/1.4 Arial,Helvetica,sans-serif; color:#111; margin:0; }
+    .kop { display:flex; align-items:center; gap:14px; margin:0 0 6px; } .kop > div { flex:1; text-align:center; } .kop img { height:56px; width:auto; object-fit:contain; }
     h1 { margin:0 0 2px; font-size:17px; } .sub0 { margin:0 0 4px; font-size:13px; font-weight:700; }
     .cat { margin:0 0 14px; padding-bottom:8px; border-bottom:2px solid #0a2a5e; font-size:11px; color:#444; }
     section { margin:0 0 16px; break-inside:avoid; page-break-inside:avoid; }
     h2 { margin:0; font-size:14px; } .ket { margin:0 0 4px; color:#444; }
     table { width:100%; border-collapse:collapse; } th, td { padding:4px 7px; border:1px solid #999; text-align:left; }
+    .ft { width:46px; text-align:center; } .ft img { display:block; width:40px; height:50px; object-fit:cover; margin:0 auto; border:1px solid #999; } .nof { color:#999; }
     th { background:#e6eef7; } .n { text-align:right; } .sub td { background:#f6f6f6; } .tot td { font-weight:700; background:#e6eef7; }
   </style></head><body>
-    <h1>Laporan Hasil Hitung Cepat Pilkades Serentak</h1>
-    <p class="sub0">Kab. Hulu Sungai Utara &middot; ${kec}</p>
+    <div class="kop">
+      <img src="${logo('logo-pemda.png')}" alt="" onerror="this.style.visibility='hidden'">
+      <div><h1>Laporan Hasil Hitung Cepat Pilkades Serentak</h1><p class="sub0">Kab. Hulu Sungai Utara &middot; ${kec}</p></div>
+      <img src="${logo('logo-bangkit.png')}" alt="" onerror="this.style.visibility='hidden'">
+    </div>
     <p class="cat">Hasil hitung cepat sementara, bukan hasil resmi. Hanya desa yang seluruh TPS-nya sudah diinput (${hasil.length} desa). Dicetak ${esc(lpTgl())}.</p>
     ${blok}</body></html>`;
   const f = document.createElement('iframe');
@@ -995,7 +1013,10 @@ function lpCetak() {
   w.document.open();
   w.document.write(html);
   w.document.close();
-  setTimeout(() => { w.focus(); w.print(); setTimeout(() => f.remove(), 3000); }, 300);
+  await Promise.all([...w.document.images].map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))));
+  w.focus();
+  w.print();
+  setTimeout(() => f.remove(), 3000);
 }
 
 /* ---------- Aksi ---------- */
@@ -1093,7 +1114,7 @@ document.addEventListener('click', async (e) => {
     else if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
     else if ('segar' in b.dataset) { await muat(); pesan('Data diperbarui'); }
     else if (b.dataset.lpxls) lpExcel(b.dataset.lpxls);
-    else if ('lpcetak' in b.dataset) lpCetak();
+    else if ('lpcetak' in b.dataset) await lpCetak();
     else if (b.dataset.akubah) akBuka(b.dataset.akubah);
     else if ('akacak' in b.dataset) { const i = document.querySelector('#pmModal input[name="idBaru"]'); if (i) { i.value = akAcak(); i.focus(); } }
     else if ('pmtambah' in b.dataset) pmBuka();
