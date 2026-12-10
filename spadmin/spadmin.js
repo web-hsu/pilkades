@@ -13,7 +13,7 @@ let dataWaktu = 0;     // kapan data terakhir diambil dari server
 let sedangMuat = null; // pembaruan latar belakang yang sedang berjalan
 let fotoSiap = false;  // foto calon sudah diunduh
 const USIA_DATA = 20000; // data dianggap lama setelah 20 detik
-const TAB_AMAN = () => tabAktif === 'dashboard' || (tabAktif === 'suara' && layarSuara.nama !== 'form');
+const TAB_AMAN = () => tabAktif === 'dashboard' || tabAktif === 'laporan' || (tabAktif === 'suara' && layarSuara.nama !== 'form');
 let kcPilih = '';        // kecamatan terpilih di menu Kecamatan
 let jdBukaSetup = false; // menu "Setup Pilkades" sedang terbuka
 let timer;
@@ -113,7 +113,7 @@ function keluar() {
 /* ---------- Tampilan ---------- */
 
 function render() {
-  $('#isi').className = D && (tabAktif === 'dashboard' || tabAktif === 'pemilih' || (tabAktif === 'suara' && (['beranda', 'desa'].includes(layarSuara.nama) || (layarSuara.nama === 'form' && siJmlTps(D.desa.find((x) => x.id === layarSuara.desa) || {}) > 1)))) ? 'lebar' : '';
+  $('#isi').className = D && (tabAktif === 'dashboard' || tabAktif === 'pemilih' || tabAktif === 'laporan' || (tabAktif === 'suara' && (['beranda', 'desa'].includes(layarSuara.nama) || (layarSuara.nama === 'form' && siJmlTps(D.desa.find((x) => x.id === layarSuara.desa) || {}) > 1)))) ? 'lebar' : '';
   $('#tab').hidden = $('#burger').hidden = !D;
   document.body.classList.toggle('masuk', !!D);
   if (!D) { $('#siapa').textContent = ''; return renderLogin(); }
@@ -121,7 +121,7 @@ function render() {
   $('#siapa').textContent = u.nama === NAMA_ROLE[u.role] ? u.nama : `${NAMA_ROLE[u.role]} · ${u.nama}`;
 
   renderMenu();
-  ({ dashboard: renderDashboard, suara: renderSuara, kec: renderKec, calon: renderCalon, pemilih: pmRender, akun: akRender, jadwal: jdRender })[tabAktif]();
+  ({ dashboard: renderDashboard, suara: renderSuara, laporan: lpRender, kec: renderKec, calon: renderCalon, pemilih: pmRender, akun: akRender, jadwal: jdRender })[tabAktif]();
 }
 
 // Menu samping. "Setup Pilkades" membuka daftar submenu di bawahnya.
@@ -135,7 +135,7 @@ function renderMenu() {
     JD_SUBMENU.map(([k, v]) =>
       `<button class="jd-sub ${k === tabAktif ? 'aktif' : ''}" data-tab="${k}" ${buka ? '' : 'hidden'}>${v}</button>`).join('');
   // Urutan: Dashboard, Setup Pilkades (dengan submenu), Data Calon, Data Pemilih, Input Hasil Suara, Kelola Akun Petugas
-  $('#tab').innerHTML = tombol(['dashboard', 'Dashboard']) + setup + tombol(['calon', 'Data Calon']) + tombol(['pemilih', 'Data Pemilih']) + tombol(['suara', 'Input Hasil Suara']) + tombol(['akun', 'Kelola Akun Petugas']) +
+  $('#tab').innerHTML = tombol(['dashboard', 'Dashboard']) + setup + tombol(['calon', 'Data Calon']) + tombol(['pemilih', 'Data Pemilih']) + tombol(['suara', 'Input Hasil Suara']) + tombol(['laporan', 'Laporan Hasil Suara']) + tombol(['akun', 'Kelola Akun Petugas']) +
     '<button id="keluar" class="sa-keluar ghost">Keluar</button>';
 }
 
@@ -846,6 +846,158 @@ document.addEventListener('input', (e) => {
   if (e.target.dataset && e.target.dataset.kctps !== undefined) return kcHitung(e.target.closest('form'));
 });
 
+/* ---------- Laporan Hasil Suara (unduh) ---------- */
+// Hanya desa yang SELURUH TPS-nya sudah diinput yang masuk laporan. Nama fungsi diawali "lp" agar tidak bentrok dengan rekap.js
+
+let lpKec = ''; // '' = semua kecamatan (Admin Kecamatan hanya punya satu)
+
+const lpNamaKec = (id) => (D.kecamatan.find((k) => k.id === id) || {}).nama || '';
+const lpPersen = (a, b) => (b ? (a / b * 100).toFixed(2).replace('.', ',') + '%' : '0,00%');
+const lpTgl = () => new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+// Hasil satu desa: jumlah per calon (seluruh TPS), per TPS, suara sah, tidak sah
+function lpHasil(d) {
+  const calon = D.calon.filter((c) => c.desaId === d.id).sort((a, b) => a.noUrut - b.noUrut);
+  const rows = siBarisDesa(d).slice().sort((a, b) => (Number(a.tps) || 1) - (Number(b.tps) || 1));
+  const n = (r, c) => Number(r.suara[c.id]) || 0;
+  const per = calon.map((c) => ({ c, tps: rows.map((r) => n(r, c)), jml: rows.reduce((a, r) => a + n(r, c), 0) }));
+  const sah = per.reduce((a, x) => a + x.jml, 0);
+  const tsTps = rows.map((r) => Number(r.tidakSah) || 0), ts = tsTps.reduce((a, x) => a + x, 0);
+  return { d, rows, per, sah, tsTps, ts, total: sah + ts };
+}
+
+function lpData() {
+  const urut = (a, b) => lpNamaKec(a.kecId).localeCompare(lpNamaKec(b.kecId), 'id') || String(a.nama).localeCompare(String(b.nama), 'id');
+  const semua = D.desa.filter((d) => !lpKec || d.kecId === lpKec).sort(urut);
+  const selesai = semua.filter((d) => siSelesai(d) && D.calon.some((c) => c.desaId === d.id));
+  return { semua, selesai, belum: semua.filter((d) => !selesai.includes(d)) };
+}
+
+function lpRender() {
+  const { semua, selesai, belum } = lpData();
+  const super_ = D.user.role === 'super';
+  const hasil = selesai.map(lpHasil);
+  const pilih = super_ ? `<label>Kecamatan<select id="lpKec"><option value="">Semua kecamatan</option>${D.kecamatan.map((k) =>
+    `<option value="${esc(k.id)}" ${k.id === lpKec ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}</select></label>` : `<p class="redup" style="margin:0">Kecamatan <strong>${esc(D.user.nama)}</strong></p>`;
+  const mati = selesai.length ? '' : 'disabled';
+  $('#isi').innerHTML = `
+    <div class="sx-kepala"><h2>Laporan Hasil Suara</h2><p class="redup">Unduh hasil suara desa yang seluruh TPS-nya sudah diinput. Hasil hitung cepat, bukan hasil resmi.</p></div>
+    <div class="kartu">
+      ${pilih}
+      <p class="lp-ringkas"><b>${selesai.length}</b> dari ${semua.length} desa siap diunduh${belum.length ? ` &middot; ${belum.length} desa belum selesai tidak ikut dilaporkan` : ''}.</p>
+      <div class="lp-aksi">
+        <button class="kecil" data-lpxls="rekap" ${mati}>Unduh Excel (rekap per desa)</button>
+        <button class="kecil" data-lpxls="tps" ${mati}>Unduh Excel (rinci per TPS)</button>
+        <button class="kecil ghost" data-lpcetak ${mati}>Cetak / Simpan PDF</button>
+      </div>
+    </div>
+    <div class="kartu pm-kartu">
+      <div class="pm-kepala"><h3>Desa Siap Dilaporkan (${selesai.length})</h3></div>
+      <div class="pm-tabel">${hasil.length ? `
+        <table class="pm-tbl">
+          <thead><tr><th>Desa</th><th>Kecamatan</th><th>TPS</th><th>Suara sah</th><th>Tidak sah</th><th>Total</th></tr></thead>
+          <tbody>${hasil.map((h) => `
+            <tr><td><b>${esc(h.d.nama)}</b></td><td>${esc(lpNamaKec(h.d.kecId))}</td><td>${siJmlTps(h.d)}</td>
+              <td>${siAng(h.sah)}</td><td>${siAng(h.ts)}</td><td>${siAng(h.total)}</td></tr>`).join('')}
+          </tbody>
+        </table>` : '<p class="redup">Belum ada desa yang seluruh TPS-nya selesai diinput.</p>'}
+      </div>
+      ${belum.length ? `<p class="redup" style="margin-top:12px">Belum selesai: ${belum.slice(0, 12).map((d) => esc(d.nama)).join(', ')}${belum.length > 12 ? ', dan lainnya' : ''}.</p>` : ''}
+    </div>`;
+}
+
+// File Excel (HTML tabel berekstensi .xls: terbuka langsung di Excel, tanpa pustaka tambahan)
+function lpUnduhXls(nama, judul, kepala, baris) {
+  const lebar = kepala.length;
+  const td = (v, t) => `<td${t ? ' style="font-weight:bold;background:#e6eef7"' : ''}>${esc(v)}</td>`;
+  const tr = (cells, t) => `<tr>${cells.map((v) => td(v, t)).join('')}</tr>`;
+  const html = '<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table border="1">' +
+    `<tr><td colspan="${lebar}" style="font-weight:bold;font-size:14pt">${esc(judul)}</td></tr>` +
+    `<tr><td colspan="${lebar}">Hasil hitung cepat sementara, bukan hasil resmi. Dicetak ${esc(lpTgl())}.</td></tr>` +
+    tr(kepala, true) + baris.map((b) => (Array.isArray(b) ? tr(b) : tr(b.sel, true))).join('') + '</table></body></html>';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿', html], { type: 'application/vnd.ms-excel;charset=utf-8' }));
+  a.download = nama;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function lpNamaFile(jenis) {
+  const kec = lpKec ? lpNamaKec(lpKec) : D.user.role === 'kec' ? D.user.nama : 'Semua-Kecamatan';
+  return `Laporan-Suara-${jenis}-${kec}-${new Date().toLocaleDateString('sv-SE')}.xls`.replace(/[^A-Za-z0-9._-]+/g, '-');
+}
+
+function lpExcel(jenis) {
+  const hasil = lpData().selesai.map(lpHasil);
+  if (!hasil.length) return pesan('Belum ada desa yang selesai diinput', true);
+  const judul = 'Laporan Hasil Hitung Cepat Pilkades Serentak Kab. Hulu Sungai Utara';
+  const baris = [];
+  if (jenis === 'rekap') {
+    hasil.forEach((h) => {
+      const awal = [lpNamaKec(h.d.kecId), h.d.nama, h.d.jenis || 'Serentak', siJmlTps(h.d)];
+      h.per.forEach((x) => baris.push([...awal, x.c.noUrut, x.c.nama, x.jml, lpPersen(x.jml, h.sah)]));
+      baris.push({ sel: [...awal, '', 'Suara sah', h.sah, ''] });
+      baris.push({ sel: [...awal, '', 'Suara tidak sah', h.ts, ''] });
+      baris.push({ sel: [...awal, '', 'Total suara masuk', h.total, ''] });
+    });
+    return lpUnduhXls(lpNamaFile('Rekap-Desa'), judul, ['Kecamatan', 'Desa', 'Jenis', 'Jumlah TPS', 'No. Urut', 'Nama Calon / Uraian', 'Suara', 'Persen'], baris);
+  }
+  hasil.forEach((h) => h.rows.forEach((r, i) => {
+    const t = Number(r.tps) || 1, awal = [lpNamaKec(h.d.kecId), h.d.nama, t];
+    h.per.forEach((x) => baris.push([...awal, x.c.noUrut, x.c.nama, x.tps[i]]));
+    const sah = h.per.reduce((a, x) => a + x.tps[i], 0);
+    baris.push({ sel: [...awal, '', 'Suara sah', sah] });
+    baris.push({ sel: [...awal, '', 'Suara tidak sah', h.tsTps[i]] });
+    baris.push({ sel: [...awal, '', 'Total suara masuk', sah + h.tsTps[i]] });
+  }));
+  lpUnduhXls(lpNamaFile('Rinci-TPS'), judul, ['Kecamatan', 'Desa', 'TPS', 'No. Urut', 'Nama Calon / Uraian', 'Suara'], baris);
+}
+
+// Cetak / simpan PDF lewat dialog cetak browser (pilih "Simpan sebagai PDF")
+function lpCetak() {
+  const hasil = lpData().selesai.map(lpHasil);
+  if (!hasil.length) return pesan('Belum ada desa yang selesai diinput', true);
+  const blok = hasil.map((h) => {
+    const banyak = h.rows.length > 1;
+    const kepalaTps = banyak ? h.rows.map((r) => `<th class="n">TPS ${Number(r.tps) || 1}</th>`).join('') : '';
+    const sel = (a) => (banyak ? a.map((v) => `<td class="n">${siAng(v)}</td>`).join('') : '');
+    return `<section>
+      <h2>Desa ${esc(h.d.nama)}${h.d.jenis === 'PAW' ? ' (PAW)' : ''}</h2>
+      <p class="ket">Kecamatan ${esc(lpNamaKec(h.d.kecId))} &middot; ${siJmlTps(h.d)} TPS</p>
+      <table><thead><tr><th>No</th><th>Nama Calon</th>${kepalaTps}<th class="n">Jumlah</th><th class="n">Persen</th></tr></thead><tbody>
+        ${h.per.map((x) => `<tr><td>${esc(x.c.noUrut)}</td><td>${esc(x.c.nama)}</td>${sel(x.tps)}<td class="n"><b>${siAng(x.jml)}</b></td><td class="n">${lpPersen(x.jml, h.sah)}</td></tr>`).join('')}
+        <tr class="sub"><td></td><td>Suara sah</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0)))}<td class="n">${siAng(h.sah)}</td><td></td></tr>
+        <tr class="sub"><td></td><td>Suara tidak sah</td>${sel(h.tsTps)}<td class="n">${siAng(h.ts)}</td><td></td></tr>
+        <tr class="tot"><td></td><td>Total suara masuk</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0) + h.tsTps[i]))}<td class="n">${siAng(h.total)}</td><td></td></tr>
+      </tbody></table></section>`;
+  }).join('');
+  const kec = lpKec ? `Kecamatan ${esc(lpNamaKec(lpKec))}` : D.user.role === 'kec' ? `Kecamatan ${esc(D.user.nama)}` : 'Seluruh Kecamatan';
+  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Hasil Suara Pilkades</title><style>
+    @page { size:A4; margin:14mm; }
+    body { font:12px/1.4 Arial,Helvetica,sans-serif; color:#111; margin:0; }
+    h1 { margin:0 0 2px; font-size:17px; } .sub0 { margin:0 0 4px; font-size:13px; font-weight:700; }
+    .cat { margin:0 0 14px; padding-bottom:8px; border-bottom:2px solid #0a2a5e; font-size:11px; color:#444; }
+    section { margin:0 0 16px; break-inside:avoid; page-break-inside:avoid; }
+    h2 { margin:0; font-size:14px; } .ket { margin:0 0 4px; color:#444; }
+    table { width:100%; border-collapse:collapse; } th, td { padding:4px 7px; border:1px solid #999; text-align:left; }
+    th { background:#e6eef7; } .n { text-align:right; } .sub td { background:#f6f6f6; } .tot td { font-weight:700; background:#e6eef7; }
+  </style></head><body>
+    <h1>Laporan Hasil Hitung Cepat Pilkades Serentak</h1>
+    <p class="sub0">Kab. Hulu Sungai Utara &middot; ${kec}</p>
+    <p class="cat">Hasil hitung cepat sementara, bukan hasil resmi. Hanya desa yang seluruh TPS-nya sudah diinput (${hasil.length} desa). Dicetak ${esc(lpTgl())}.</p>
+    ${blok}</body></html>`;
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  const w = f.contentWindow;
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => { w.focus(); w.print(); setTimeout(() => f.remove(), 3000); }, 300);
+}
+
 /* ---------- Aksi ---------- */
 
 // Potong rasio 4:5 dan kompres agar muat dalam satu sel Spreadsheet
@@ -876,6 +1028,7 @@ document.addEventListener('change', async (e) => {
     return;
   }
   if (el.id === 'pmKec') { pmKec = el.value; pmDesa = ''; pmCari = ''; pmRender(); return; }
+  if (el.id === 'lpKec') { lpKec = el.value; lpRender(); return; }
   if (el.id === 'pmDesa') { pmDesa = el.value; pmCari = ''; pmRender(); return; }
   if (el.id === 'pilihKec') { kecPilih = el.value; renderCalon(); return; }
   if (el.id === 'pilihDesa') { desaPilih = el.value; renderCalon(); return; }
@@ -939,6 +1092,8 @@ document.addEventListener('click', async (e) => {
     else if (b.id === 'burger') document.body.classList.toggle('menu-buka');
     else if (b.id === 'keluar') { api('logout').catch(() => {}); keluar(); }
     else if ('segar' in b.dataset) { await muat(); pesan('Data diperbarui'); }
+    else if (b.dataset.lpxls) lpExcel(b.dataset.lpxls);
+    else if ('lpcetak' in b.dataset) lpCetak();
     else if (b.dataset.akubah) akBuka(b.dataset.akubah);
     else if ('akacak' in b.dataset) { const i = document.querySelector('#pmModal input[name="idBaru"]'); if (i) { i.value = akAcak(); i.focus(); } }
     else if ('pmtambah' in b.dataset) pmBuka();
