@@ -978,8 +978,8 @@ async function lpCetak() {
     return `<section>
       <h2>Desa ${esc(h.d.nama)}${h.d.jenis === 'PAW' ? ' (PAW)' : ''}</h2>
       <p class="ket">Kecamatan ${esc(lpNamaKec(h.d.kecId))} &middot; ${siJmlTps(h.d)} TPS</p>
-      <table><thead><tr><th>No</th><th class="ft">Foto</th><th>Nama Calon</th>${kepalaTps}<th class="n">Jumlah</th><th class="n">Persen</th></tr></thead><tbody>
-        ${h.per.map((x) => `<tr><td>${esc(x.c.noUrut)}</td><td class="ft">${lpFoto(x.c)}</td><td>${esc(x.c.nama)}</td>${sel(x.tps)}<td class="n"><b>${siAng(x.jml)}</b></td><td class="n">${lpPersen(x.jml, h.sah)}</td></tr>`).join('')}
+      <table><colgroup><col class="c-no"><col class="c-ft"><col>${h.rows.map(() => (banyak ? '<col class="c-n">' : '')).join('')}<col class="c-n"><col class="c-n"></colgroup><thead><tr><th class="no">No</th><th class="ft">Foto</th><th>Nama Calon</th>${kepalaTps}<th class="n">Jumlah</th><th class="n">Persen</th></tr></thead><tbody>
+        ${h.per.map((x) => `<tr><td class="no">${esc(x.c.noUrut)}</td><td class="ft">${lpFoto(x.c)}</td><td>${esc(x.c.nama)}</td>${sel(x.tps)}<td class="n"><b>${siAng(x.jml)}</b></td><td class="n">${lpPersen(x.jml, h.sah)}</td></tr>`).join('')}
         <tr class="sub"><td colspan="2">Suara sah</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0)))}<td class="n">${siAng(h.sah)}</td><td></td></tr>
         <tr class="sub"><td colspan="2">Suara tidak sah</td>${sel(h.tsTps)}<td class="n">${siAng(h.ts)}</td><td></td></tr>
         <tr class="tot"><td colspan="2">Total suara masuk</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0) + h.tsTps[i]))}<td class="n">${siAng(h.total)}</td><td></td></tr>
@@ -995,7 +995,7 @@ async function lpCetak() {
     .cat { margin:0 0 14px; padding-bottom:8px; border-bottom:2px solid #0a2a5e; font-size:11px; color:#444; }
     section { margin:0 0 16px; break-inside:avoid; page-break-inside:avoid; }
     h2 { margin:0; font-size:14px; } .ket { margin:0 0 4px; color:#444; }
-    table { width:100%; border-collapse:collapse; } th, td { padding:4px 7px; border:1px solid #999; text-align:left; }
+    table { width:100%; table-layout:fixed; border-collapse:collapse; } .c-no { width:32px; } .c-ft { width:54px; } .c-n { width:58px; } .no { text-align:center; } td { overflow-wrap:anywhere; } th, td { padding:4px 7px; border:1px solid #999; text-align:left; }
     .ft { width:46px; text-align:center; } .ft img { display:block; width:40px; height:50px; object-fit:cover; margin:0 auto; border:1px solid #999; } .nof { color:#999; }
     th { background:#e6eef7; } .n { text-align:right; } .sub td { background:#f6f6f6; } .tot td { font-weight:700; background:#e6eef7; }
   </style></head><body>
