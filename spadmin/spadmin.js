@@ -1011,9 +1011,9 @@ async function lpCetak() {
   const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Hasil Suara Pilkades</title><style>
     @page { size:A4; margin:14mm; }
     body { font:12px/1.4 Arial,Helvetica,sans-serif; color:#111; margin:0; }
-    .kop { display:flex; align-items:center; gap:14px; margin:0 0 6px; } .kop > div { flex:1; text-align:center; } .kop img { height:56px; width:auto; object-fit:contain; }
+    .kop { display:flex; align-items:center; gap:14px; margin:0 0 10px; padding-bottom:8px; border-bottom:3px double #0a2a5e; } .kop > div { flex:1; text-align:center; } .kop img { height:56px; width:auto; object-fit:contain; }
     h1 { margin:0 0 2px; font-size:17px; } .sub0 { margin:0 0 4px; font-size:13px; font-weight:700; }
-    .cat { margin:0 0 14px; padding-bottom:8px; border-bottom:2px solid #0a2a5e; font-size:11px; color:#444; }
+    .cat { margin:0 0 14px; font-size:11px; color:#444; }
     section { margin:0 0 16px; break-inside:avoid; page-break-inside:avoid; }
     h2 { margin:0; font-size:14px; } .ket { margin:0 0 4px; color:#444; }
     table.hs { width:100%; table-layout:fixed; border-collapse:collapse; } .c-no { width:32px; } .c-ft { width:54px; } .c-n { width:60px; } .c-p { width:66px; } .hs .no { text-align:center; } .hs td { overflow-wrap:anywhere; } .hs th, .hs td { padding:4px 7px; border:1px solid #999; text-align:left; }
