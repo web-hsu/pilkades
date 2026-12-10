@@ -965,9 +965,30 @@ async function lpMuatFoto(hasil) {
 }
 const lpFoto = (c) => (c.foto && String(c.foto).startsWith('data:image/') ? `<img src="${c.foto}" alt="">` : '<span class="nof">-</span>');
 
+// Narasi rangkuman di bawah kop laporan (ditulis dari data yang tampil di laporan)
+function lpNarasi(dt, hasil) {
+  const { semua, selesai } = dt;
+  const kecN = new Set(semua.map((d) => d.kecId)).size;
+  const tpsN = semua.reduce((a, d) => a + siJmlTps(d), 0);
+  const calonN = D.calon.filter((c) => semua.some((d) => d.id === c.desaId)).length;
+  const sah = hasil.reduce((a, h) => a + h.sah, 0), ts = hasil.reduce((a, h) => a + h.ts, 0);
+  const satuKec = lpKec || D.user.role === 'kec';
+  const wilayah = satuKec ? `di Kecamatan ${lpKec ? lpNamaKec(lpKec) : D.user.nama}` : `pada ${kecN} kecamatan`;
+  const tgl = D.jadwal && D.jadwal.tanggal
+    ? new Date(D.jadwal.tanggal + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const akhir = hasil.flatMap((h) => h.rows.map((r) => r.waktu)).filter(Boolean).sort().pop();
+  const zona = { timeZone: 'Asia/Makassar' };
+  const hari = akhir ? new Date(akhir).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', ...zona }) : '';
+  const jam = akhir ? new Date(akhir).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', ...zona }).replace(':', '.') + ' WITA' : '';
+  let s = `Pemilihan Kepala Desa (Pilkades) Serentak Kabupaten Hulu Sungai Utara${tgl ? ` dilaksanakan pada ${tgl}` : ''} di ${semua.length} desa ${wilayah} dengan ${tpsN} TPS, diikuti ${calonN} calon kepala desa. ` +
+    `Hingga laporan ini disusun, ${selesai.length} dari ${semua.length} desa telah selesai diinput seluruh TPS-nya, dengan ${siAng(sah)} suara sah dan ${siAng(ts)} suara tidak sah (total ${siAng(sah + ts)} suara masuk). `;
+  if (akhir) s += selesai.length === semua.length ? `Hitung cepat selesai pada ${hari} pukul ${jam}.` : `Data terakhir masuk pada ${hari} pukul ${jam}; hitung cepat masih berlangsung.`;
+  return s;
+}
+
 // Cetak / simpan PDF lewat dialog cetak browser (pilih "Simpan sebagai PDF")
 async function lpCetak() {
-  const hasil = lpData().selesai.map(lpHasil);
+  const dt = lpData(), hasil = dt.selesai.map(lpHasil);
   if (!hasil.length) return pesan('Belum ada desa yang selesai diinput', true);
   pesan('Menyiapkan laporan dan foto calon...');
   try { await lpMuatFoto(hasil); } catch (err) { pesan('Foto calon tidak dapat dimuat, laporan dibuat tanpa foto', true); }
@@ -978,11 +999,11 @@ async function lpCetak() {
     return `<section>
       <h2>Desa ${esc(h.d.nama)}${h.d.jenis === 'PAW' ? ' (PAW)' : ''}</h2>
       <p class="ket">Kecamatan ${esc(lpNamaKec(h.d.kecId))} &middot; ${siJmlTps(h.d)} TPS</p>
-      <table><colgroup><col class="c-no"><col class="c-ft"><col>${h.rows.map(() => (banyak ? '<col class="c-n">' : '')).join('')}<col class="c-n"><col class="c-n"></colgroup><thead><tr><th class="no">No</th><th class="ft">Foto</th><th>Nama Calon</th>${kepalaTps}<th class="n">Jumlah</th><th class="n">Persen</th></tr></thead><tbody>
+      <table class="hs"><colgroup><col class="c-no"><col class="c-ft"><col>${h.rows.map(() => (banyak ? '<col class="c-n">' : '')).join('')}<col class="c-n"><col class="c-p"></colgroup><thead><tr><th class="no">No</th><th class="ft">Foto</th><th>Nama Calon</th>${kepalaTps}<th class="n">Jumlah</th><th class="n">Persen</th></tr></thead><tbody>
         ${h.per.map((x) => `<tr><td class="no">${esc(x.c.noUrut)}</td><td class="ft">${lpFoto(x.c)}</td><td>${esc(x.c.nama)}</td>${sel(x.tps)}<td class="n"><b>${siAng(x.jml)}</b></td><td class="n">${lpPersen(x.jml, h.sah)}</td></tr>`).join('')}
-        <tr class="sub"><td colspan="2">Suara sah</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0)))}<td class="n">${siAng(h.sah)}</td><td></td></tr>
-        <tr class="sub"><td colspan="2">Suara tidak sah</td>${sel(h.tsTps)}<td class="n">${siAng(h.ts)}</td><td></td></tr>
-        <tr class="tot"><td colspan="2">Total suara masuk</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0) + h.tsTps[i]))}<td class="n">${siAng(h.total)}</td><td></td></tr>
+        <tr class="sub"><td colspan="3">Suara sah</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0)))}<td class="n">${siAng(h.sah)}</td><td></td></tr>
+        <tr class="sub"><td colspan="3">Suara tidak sah</td>${sel(h.tsTps)}<td class="n">${siAng(h.ts)}</td><td></td></tr>
+        <tr class="tot"><td colspan="3">Total suara masuk</td>${sel(h.rows.map((_, i) => h.per.reduce((a, x) => a + x.tps[i], 0) + h.tsTps[i]))}<td class="n">${siAng(h.total)}</td><td></td></tr>
       </tbody></table></section>`;
   }).join('');
   const logo = (f) => new URL('../' + f, location.href).href; // logo ada satu folder di atas halaman ini
@@ -995,17 +1016,25 @@ async function lpCetak() {
     .cat { margin:0 0 14px; padding-bottom:8px; border-bottom:2px solid #0a2a5e; font-size:11px; color:#444; }
     section { margin:0 0 16px; break-inside:avoid; page-break-inside:avoid; }
     h2 { margin:0; font-size:14px; } .ket { margin:0 0 4px; color:#444; }
-    table { width:100%; table-layout:fixed; border-collapse:collapse; } .c-no { width:32px; } .c-ft { width:54px; } .c-n { width:58px; } .no { text-align:center; } td { overflow-wrap:anywhere; } th, td { padding:4px 7px; border:1px solid #999; text-align:left; }
-    .ft { width:46px; text-align:center; } .ft img { display:block; width:40px; height:50px; object-fit:cover; margin:0 auto; border:1px solid #999; } .nof { color:#999; }
-    th { background:#e6eef7; } .n { text-align:right; } .sub td { background:#f6f6f6; } .tot td { font-weight:700; background:#e6eef7; }
+    table.hs { width:100%; table-layout:fixed; border-collapse:collapse; } .c-no { width:32px; } .c-ft { width:54px; } .c-n { width:60px; } .c-p { width:66px; } .hs .no { text-align:center; } .hs td { overflow-wrap:anywhere; } .hs th, .hs td { padding:4px 7px; border:1px solid #999; text-align:left; }
+    .hs .ft { width:46px; text-align:center; } .ft img { display:block; width:40px; height:50px; object-fit:cover; margin:0 auto; border:1px solid #999; } .nof { color:#999; }
+    .hs th { background:#e6eef7; } .hs .n { text-align:right; white-space:nowrap; } .sub td { background:#f6f6f6; } .tot td { font-weight:700; background:#e6eef7; }
+    table.lay { width:100%; border-collapse:collapse; } table.lay > tbody > tr > td, table.lay > tfoot > tr > td { padding:0; border:0; }
+    .narasi { margin:0 0 8px; text-align:justify; line-height:1.55; }
+    .kaki { margin-top:10px; padding-top:6px; border-top:1px solid #999; text-align:center; font-size:10.5px; color:#444; line-height:1.4; }
   </style></head><body>
+  <table class="lay"><tbody><tr><td>
     <div class="kop">
       <img src="${logo('logo-pemda.png')}" alt="" onerror="this.style.visibility='hidden'">
       <div><h1>Laporan Hasil Hitung Cepat Pilkades Serentak</h1><p class="sub0">Kab. Hulu Sungai Utara &middot; ${kec}</p></div>
       <img src="${logo('logo-bangkit.png')}" alt="" onerror="this.style.visibility='hidden'">
     </div>
+    <p class="narasi">${esc(lpNarasi(dt, hasil))}</p>
     <p class="cat">Hasil hitung cepat sementara, bukan hasil resmi. Hanya desa yang seluruh TPS-nya sudah diinput (${hasil.length} desa). Dicetak ${esc(lpTgl())}.</p>
-    ${blok}</body></html>`;
+    ${blok}
+  </td></tr></tbody>
+  <tfoot><tr><td><div class="kaki">Web ini menampilkan hasil hitung cepat sementara, bukan hasil resmi<br>Support by Dinas Pemberdayaan Masyarakat dan Desa</div></td></tr></tfoot></table>
+  </body></html>`;
   const f = document.createElement('iframe');
   f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
   document.body.appendChild(f);
