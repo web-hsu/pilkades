@@ -326,3 +326,10 @@ body.sa.masuk b:last-child { float:none; }
   .sx-aksi-tiga button { font-size:14px; padding:11px 4px; }
   .sx-daftar-hasil b { font-size:18px; }
 }
+
+/* Menu Laporan Hasil Suara */
+.lp-ringkas { margin:12px 0; font-size:15px; }
+.lp-ringkas b { font-size:18px; color:var(--utama); }
+.lp-aksi { display:flex; flex-wrap:wrap; gap:8px; }
+.lp-aksi button { padding:10px 16px; font-size:14px; }
+.lp-aksi button:disabled { opacity:.45; cursor:not-allowed; }
